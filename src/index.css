@@ -321,11 +321,38 @@ ol {
 }
 
 .wordmark {
-  font-size: 17px;
-  font-weight: 400;
-  letter-spacing: 0.42em;
+  display: inline-flex;
   margin-right: auto;
   color: var(--text);
+}
+
+/* The logo (components/Logo.jsx). Heights set the size; widths follow. */
+.logo {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+}
+.logo img {
+  display: block;
+  width: auto;
+}
+.logo--lockup {
+  gap: 9px;
+}
+.logo--lockup .logo__mark {
+  height: 36px;
+}
+.logo--lockup .logo__wordmark {
+  height: 25px;
+}
+.logo--full .logo__logo {
+  height: 100%;
+}
+.header .logo--lockup .logo__mark {
+  height: 34px;
+}
+.header .logo--lockup .logo__wordmark {
+  height: 23px;
 }
 
 .nav {
@@ -1318,6 +1345,16 @@ button.mobile-menu__link {
   font-weight: 600;
   margin-top: 18px;
 }
+/* Stock: "Only 2 left" and "Sold out" */
+.stock-note {
+  margin-top: 6px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--gold);
+}
+.stock-note--out {
+  color: var(--danger);
+}
 .product__description {
   font-size: 18px;
   color: var(--text-2);
@@ -1717,6 +1754,40 @@ button.mobile-menu__link {
 .hero__content {
   opacity: calc(1 - var(--scroll, 0) * 1.6);
   transform: translate3d(0, calc(var(--scroll, 0) * -60px), 0);
+}
+
+/* Touch screens: the same effect, tied to the scroll by the browser itself so it stays
+   smooth. Browsers without scroll-linked animations just show a still photo. */
+@media (hover: none) and (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: scroll()) {
+    .hero__parallax,
+    .hero__content {
+      animation-timeline: scroll(root);
+      animation-range: 0 calc(100svh - var(--header-h));
+      animation-fill-mode: both;
+      animation-timing-function: linear;
+    }
+    .hero__parallax {
+      animation-name: heroDrift;
+    }
+    .hero__content {
+      animation-name: heroFadeAway;
+    }
+  }
+}
+@keyframes heroDrift {
+  to {
+    transform: translate3d(0, 22%, 0);
+  }
+}
+@keyframes heroFadeAway {
+  62.5%,
+  to {
+    opacity: 0;
+  }
+  to {
+    transform: translate3d(0, -60px, 0);
+  }
 }
 
 /* Images fade in once loaded */
@@ -2391,7 +2462,8 @@ body.modal-open {
   overflow: hidden;
   background: #000;
 }
-.auth__media img {
+/* The photo only: the logo inside .auth__media-text keeps its own size. */
+.auth__media > img {
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -2409,11 +2481,10 @@ body.modal-open {
   color: rgba(255, 255, 255, 0.85);
   font-size: 15px;
 }
-.wordmark--light {
-  color: #fff;
+.auth__logo {
   display: block;
-  font-size: 20px;
-  margin-bottom: 6px;
+  height: 96px;
+  margin-bottom: 14px;
 }
 .auth__panel {
   display: flex;
@@ -2452,8 +2523,8 @@ body.modal-open {
     padding: 40px;
     font-size: 17px;
   }
-  .wordmark--light {
-    font-size: 26px;
+  .auth__logo {
+    height: 128px;
   }
 }
 
@@ -3749,8 +3820,9 @@ a.list-row:hover strong {
   padding: 32px 24px;
   text-align: center;
 }
-.maintenance .wordmark {
-  margin: 0 0 18px;
+.maintenance__logo {
+  height: 150px;
+  margin-bottom: 18px;
 }
 .maintenance__title {
   font-size: clamp(34px, 6vw, 56px);
@@ -4046,6 +4118,31 @@ a.list-row:hover strong {
 .card__btn--wide {
   flex: 1;
 }
+.card__btn--soldout,
+.card__btn--soldout:active {
+  background: var(--surface);
+  color: var(--text-3);
+  cursor: default;
+  transform: none;
+}
+.card__tag--out {
+  color: var(--danger);
+}
+/* Unavailable bag lines are greyed out */
+.bag-item--unavailable .bag-item__media,
+.bag-item--unavailable .bag-item__name,
+.bag-item--unavailable .bag-item__meta {
+  opacity: 0.5;
+}
+.bag-item__stock {
+  margin-top: 4px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--gold);
+}
+.bag-item--unavailable .bag-item__stock {
+  color: var(--danger);
+}
 /* On phones the bag button is just the icon; labels from a little wider */
 .card__btn-label {
   display: none;
@@ -4103,4 +4200,7 @@ a.list-row:hover strong {
 /* The administrator's account page has no stats row: keep room under the profile */
 .profile + .list-panel {
   margin-top: 32px;
+}
+.checkout__stock-error {
+  margin-bottom: 14px;
 }

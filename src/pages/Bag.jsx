@@ -5,6 +5,7 @@ import Engraving from '../components/Engraving.jsx';
 import ItemThumb from '../components/ItemThumb.jsx';
 import QuantityStepper from '../components/QuantityStepper.jsx';
 import { useStore } from '../context/StoreContext.jsx';
+import { LOW_STOCK, isSoldOut, isTracked } from '../lib/catalog.js';
 import { formatPrice } from '../lib/format.js';
 import useTitle from '../lib/useTitle.js';
 import { useI18n } from '../i18n/index.jsx';
@@ -12,7 +13,7 @@ import { useI18n } from '../i18n/index.jsx';
 export default function Bag() {
   const { t } = useI18n();
   useTitle('Bag');
-  const { cartItems, cartCount, subtotal, updateQty, removeFromCart } = useStore();
+  const { cartItems, unavailableItems, cartCount, subtotal, updateQty, removeFromCart } = useStore();
   const navigate = useNavigate();
 
   return (
@@ -28,7 +29,7 @@ export default function Bag() {
           ) : null}
         </header>
 
-        {cartItems.length === 0 ? (
+        {cartItems.length === 0 && unavailableItems.length === 0 ? (
           <EmptyState
             icon={ShoppingBag}
             title={t('Your bag is empty.')}
@@ -39,7 +40,7 @@ export default function Bag() {
         ) : (
           <div className="bag">
             <ul className="bag__items">
-              {cartItems.map(({ key, product, qty, personalization }) => (
+              {cartItems.map(({ key, product, qty, max, personalization }) => (
                 <li key={key} className="bag-item">
                   <Link to={`/piece/${product.id}`} className="bag-item__media">
                     <ItemThumb productId={product.id} personalization={personalization} width={400} />
@@ -52,16 +53,47 @@ export default function Bag() {
                         </Link>
                         <p className="bag-item__meta">{product.material}</p>
                         <Engraving value={personalization} />
+                        {isTracked(product) && product.stock <= LOW_STOCK ? (
+                          <p className="bag-item__stock">
+                            {product.stock === 1 ? t('Only 1 left') : t('Only {n} left', { n: product.stock })}
+                          </p>
+                        ) : null}
                       </div>
                       <p className="bag-item__price">{formatPrice(product.price * qty)}</p>
                     </div>
                     <div className="bag-item__bottom">
-                      <QuantityStepper small value={qty} onChange={(v) => updateQty(key, v)} />
+                      <QuantityStepper small value={qty} max={max} onChange={(v) => updateQty(key, v)} />
                       <button
                         type="button"
                         className="text-btn"
                         onClick={() => removeFromCart(key)}
                       >
+                        <X size={15} /> {t('Remove')}
+                      </button>
+                    </div>
+                  </div>
+                </li>
+              ))}
+              {unavailableItems.map(({ key, product, personalization }) => (
+                <li key={key} className="bag-item bag-item--unavailable">
+                  <Link to={`/piece/${product.id}`} className="bag-item__media">
+                    <ItemThumb productId={product.id} personalization={personalization} width={400} />
+                  </Link>
+                  <div className="bag-item__body">
+                    <div className="bag-item__top">
+                      <div>
+                        <Link to={`/piece/${product.id}`} className="bag-item__name">
+                          {product.name}
+                        </Link>
+                        <p className="bag-item__meta">{product.material}</p>
+                        <Engraving value={personalization} />
+                        <p className="bag-item__stock">
+                          {isSoldOut(product) ? t('Sold out') : t('No more left: the rest are in your bag above.')}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="bag-item__bottom">
+                      <button type="button" className="text-btn" onClick={() => removeFromCart(key)}>
                         <X size={15} /> {t('Remove')}
                       </button>
                     </div>
@@ -84,7 +116,12 @@ export default function Bag() {
                 <span>{t('Total')}</span>
                 <span>{formatPrice(subtotal)}</span>
               </div>
-              <button type="button" className="btn btn--dark btn--block btn--tall" onClick={() => navigate('/checkout')}>
+              <button
+                type="button"
+                className="btn btn--dark btn--block btn--tall"
+                onClick={() => navigate('/checkout')}
+                disabled={cartItems.length === 0}
+              >
                 {t('Check Out')}
               </button>
               <p className="summary__note">

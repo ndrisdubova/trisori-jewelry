@@ -152,6 +152,17 @@ export default {
   'Decrease quantity': 'Ul sasinë',
   'Increase quantity': 'Rrit sasinë',
   'Added to bag': 'U shtua në shportë',
+
+  // Stock
+  'Sold out': 'E shitur',
+  'Only 1 left': 'Ka mbetur vetëm 1',
+  'Only {n} left': 'Kanë mbetur vetëm {n}',
+  'Your bag already has all {n} you can order.': 'Në shportë i keni të gjitha {n} copët që mund të porosisni.',
+  'Only {n} more could be added: that is all that’s left.': 'U shtuan vetëm {n} të tjera: aq kanë mbetur.',
+  'No more left: the rest are in your bag above.': 'Nuk ka mbetur më: të tjerat janë në shportë më lart.',
+  'Only {n} of {piece} left.': 'Kanë mbetur vetëm {n} copë nga {piece}.',
+  '{piece} has just sold out.': '{piece} sapo u shit.',
+  'We’ve updated your order. Please check it and place it again.': 'E përditësuam porosinë tuaj. Ju lutemi kontrollojeni dhe bëjeni sërish.',
   'Add to Bag': 'Shto në shportë',
   Personalize: 'Personalizo',
   Added: 'U shtua',

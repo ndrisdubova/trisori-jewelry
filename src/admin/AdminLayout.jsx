@@ -13,6 +13,7 @@ import {
   X,
 } from 'lucide-react';
 import { adminSignOut } from './auth.js';
+import Logo from '../components/Logo.jsx';
 import { useSettings } from '../lib/settings.js';
 import { useDbVersion } from '../lib/db.js';
 import { getMessages } from '../lib/messages.js';
@@ -29,7 +30,8 @@ const NAV = [
 export default function AdminLayout() {
   const { pathname } = useLocation();
   const [open, setOpen] = useState(false);
-  const { maintenance } = useSettings();
+  const { maintenance, adminTheme } = useSettings();
+  const logoTone = adminTheme === 'dark' ? 'light' : 'dark';
   useDbVersion();
   const unread = getMessages().filter((m) => !m.read).length;
 
@@ -48,7 +50,7 @@ export default function AdminLayout() {
     <div className={`a-shell ${open ? 'is-open' : ''}`}>
       <aside className="a-side" aria-label="Admin">
         <div className="a-side__brand">
-          <span className="a-wordmark">TRISORI</span>
+          <Logo tone={logoTone} className="a-logo" />
           <span className="a-side__tag">Admin</span>
         </div>
         <nav className="a-nav">
@@ -78,7 +80,7 @@ export default function AdminLayout() {
           <button type="button" className="a-icon-btn a-top__menu" onClick={() => setOpen((o) => !o)} aria-label="Menu">
             {open ? <X size={20} /> : <Menu size={20} />}
           </button>
-          <span className="a-wordmark a-top__brand">TRISORI</span>
+          <Logo tone={logoTone} className="a-logo a-top__brand" />
         </header>
         {maintenance ? (
           <div className="a-banner">

@@ -6,7 +6,7 @@ import Engraving from '../components/Engraving.jsx';
 import ItemThumb from '../components/ItemThumb.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useStore } from '../context/StoreContext.jsx';
-import { getProduct, localize } from '../lib/catalog.js';
+import { MAX_PER_ORDER, maxQty, useProducts } from '../lib/catalog.js';
 import { computeDiscount, findCoupon } from '../lib/coupons.js';
 import { formatMoney, formatPrice } from '../lib/format.js';
 import { lineKey, validPersonalization } from '../lib/personalize.js';
@@ -27,31 +27,33 @@ function Field({ label, error, optional, wide, children }) {
 }
 
 export default function Checkout() {
-  const { t, lang } = useI18n();
+  const { t } = useI18n();
   useTitle('Checkout');
   const [params] = useSearchParams();
   const buy = params.get('buy');
-  const buyQty = Math.max(1, Math.min(10, parseInt(params.get('qty'), 10) || 1));
+  const buyQty = Math.max(1, Math.min(MAX_PER_ORDER, parseInt(params.get('qty'), 10) || 1));
   const buyText = params.get('text');
   const buyFont = params.get('font');
   const { user } = useAuth();
   const { cartItems, savedAddress, placeOrder } = useStore();
   const navigate = useNavigate();
+  const products = useProducts();
 
   // "Buy Now" checks out one piece without touching the bag.
   const liveItems = useMemo(() => {
     if (buy) {
-      const product = localize(getProduct(buy), lang);
+      const product = products.find((p) => p.id === buy);
       if (!product) return [];
       // A personalized piece needs its words and font to be made.
       const personalization = validPersonalization(product, buyText, buyFont);
       if (product.personalize && !personalization) return [];
-      return [
-        { key: lineKey(product.id, personalization), product, qty: buyQty, personalization },
-      ];
+      // No more than are left; nothing if it has sold out.
+      const qty = Math.min(buyQty, maxQty(product));
+      if (qty <= 0) return [];
+      return [{ key: lineKey(product.id, personalization), product, qty, personalization }];
     }
     return cartItems;
-  }, [buy, buyQty, buyText, buyFont, cartItems, lang]);
+  }, [buy, buyQty, buyText, buyFont, cartItems, products]);
   // Once the order is submitted, keep showing what was ordered while we move on.
   const [frozenItems, setFrozenItems] = useState(null);
   const items = frozenItems ?? liveItems;
@@ -73,6 +75,7 @@ export default function Checkout() {
   });
   const [errors, setErrors] = useState({});
   const [placing, setPlacing] = useState(false);
+  const [stockError, setStockError] = useState('');
 
   const set = (key) => (e) => {
     setForm((f) => ({ ...f, [key]: e.target.value }));
@@ -119,23 +122,43 @@ export default function Checkout() {
       }
     }
     setFrozenItems(items);
+    setStockError('');
     await new Promise((r) => setTimeout(r, 800));
-    const order = placeOrder({
-      items: items.map((i) => ({
-        productId: i.product.id,
-        qty: i.qty,
-        personalization: i.personalization ?? null,
-      })),
-      address: {
-        fullName: form.fullName.trim(),
-        phone: form.phone.trim(),
-        street: form.street.trim(),
-        city: form.city.trim(),
-        notes: form.notes.trim(),
-      },
-      coupon,
-      fromCart: !buy,
-    });
+    let order;
+    try {
+      order = placeOrder({
+        items: items.map((i) => ({
+          productId: i.product.id,
+          qty: i.qty,
+          personalization: i.personalization ?? null,
+        })),
+        address: {
+          fullName: form.fullName.trim(),
+          phone: form.phone.trim(),
+          street: form.street.trim(),
+          city: form.city.trim(),
+          notes: form.notes.trim(),
+        },
+        coupon,
+        fromCart: !buy,
+      });
+    } catch (err) {
+      // Someone else ordered the last pieces meanwhile: show the updated quantities.
+      setFrozenItems(null);
+      setPlacing(false);
+      if (!err.short) throw err;
+      setStockError(
+        err.short
+          .map(({ id, stock }) => {
+            const name = items.find((i) => i.product.id === id)?.product.name ?? id;
+            return stock > 0
+              ? t('Only {n} of {piece} left.', { n: stock, piece: name })
+              : t('{piece} has just sold out.', { piece: name });
+          })
+          .join(' ') + ` ${t('We’ve updated your order. Please check it and place it again.')}`
+      );
+      return;
+    }
     navigate(`/order-complete/${order.id}`, { replace: true });
   };
 
@@ -315,6 +338,11 @@ export default function Checkout() {
               <span>{t('Total')}</span>
               <span>{formatMoney(total)}</span>
             </div>
+            {stockError ? (
+              <p className="form-error checkout__stock-error" role="alert">
+                {stockError}
+              </p>
+            ) : null}
             <button type="submit" className="btn btn--dark btn--block btn--tall" disabled={placing}>
               {placing ? <span className="spinner" aria-hidden="true" /> : null}
               {placing ? t('Placing your order…') : t('Place Order · {amount}', { amount: formatMoney(total) })}

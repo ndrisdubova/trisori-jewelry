@@ -1,4 +1,5 @@
 import Img from './Img.jsx';
+import Logo from './Logo.jsx';
 import { IMAGES } from '../data/products.js';
 import { useI18n } from '../i18n/index.jsx';
 
@@ -10,7 +11,7 @@ export default function AuthLayout({ title, subtitle, children }) {
         <Img src={IMAGES.featureDark} alt="" />
         <div className="auth__media-shade" />
         <div className="auth__media-text">
-          <span className="wordmark wordmark--light">TRISORI</span>
+          <Logo variant="full" tone="light" className="auth__logo" />
           <p>{t('Gold & silver, beautifully simple.')}</p>
         </div>
       </div>

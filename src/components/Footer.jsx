@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { CATEGORIES } from '../data/products.js';
 import { SITE } from '../site.js';
 import NewsletterForm from './NewsletterForm.jsx';
+import Logo from './Logo.jsx';
 import { useI18n } from '../i18n/index.jsx';
 
 const YEAR = new Date().getFullYear();
@@ -13,8 +14,8 @@ export default function Footer() {
       <div className="container">
         <div className="footer__grid">
           <div className="footer__brand">
-            <Link to="/" className="wordmark">
-              TRISORI
+            <Link to="/" className="wordmark" aria-label={t('Trisori Jewelry, home')}>
+              <Logo decorative />
             </Link>
             <p>{t(SITE.tagline)}</p>
             <NewsletterForm />

@@ -8,21 +8,28 @@ import { useAuth } from '../context/AuthContext.jsx';
 import { useStore } from '../context/StoreContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
 import { flyToBag } from '../lib/flyToBag.js';
+import { LOW_STOCK, isSoldOut, isTracked, maxQty } from '../lib/catalog.js';
 
 // A piece in a grid: photo, name and price, with Add to Bag and Buy Now right on the card.
 // Personalized pieces need words and a font first, so their button opens the piece.
 export default function ProductCard({ product }) {
   const { t } = useI18n();
   const { user } = useAuth();
-  const { addToCart } = useStore();
+  const { addToCart, roomFor } = useStore();
   const { showToast } = useToast();
   const navigate = useNavigate();
   const mediaRef = useRef(null);
   const [added, setAdded] = useState(false);
   const timer = useRef(null);
   const href = `/piece/${product.id}`;
+  const soldOut = isSoldOut(product);
+  const lowStock = isTracked(product) && !soldOut && product.stock <= LOW_STOCK;
 
   const add = () => {
+    if (roomFor(product) <= 0) {
+      showToast(t('Your bag already has all {n} you can order.', { n: maxQty(product) }));
+      return;
+    }
     addToCart(product.id, 1);
     flyToBag(mediaRef.current?.querySelector('img'));
     showToast(t('{piece} added to your bag', { piece: product.name }));
@@ -43,7 +50,15 @@ export default function ProductCard({ product }) {
           <MediaImg src={product.image} alt={product.name} loading="lazy" />
         </div>
         <div className="card__body">
-          {product.tag ? <span className="card__tag">{t(product.tag)}</span> : null}
+          {soldOut ? (
+            <span className="card__tag card__tag--out">{t('Sold out')}</span>
+          ) : lowStock ? (
+            <span className="card__tag card__tag--low">
+              {product.stock === 1 ? t('Only 1 left') : t('Only {n} left', { n: product.stock })}
+            </span>
+          ) : product.tag ? (
+            <span className="card__tag">{t(product.tag)}</span>
+          ) : null}
           <h3 className="card__name">{product.name}</h3>
           <p className="card__material">{product.material}</p>
           <p className="card__price">{formatPrice(product.price)}</p>
@@ -51,7 +66,11 @@ export default function ProductCard({ product }) {
       </Link>
 
       <div className="card__actions">
-        {product.personalize ? (
+        {soldOut ? (
+          <button type="button" className="card__btn card__btn--wide card__btn--soldout" disabled>
+            {t('Sold out')}
+          </button>
+        ) : product.personalize ? (
           <Link to={href} className="card__btn card__btn--dark card__btn--wide">
             <PenLine size={16} /> {t('Personalize')}
           </Link>

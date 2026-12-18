@@ -1,5 +1,6 @@
 import { SITE } from '../site.js';
 import LanguageSwitch from '../components/LanguageSwitch.jsx';
+import Logo from '../components/Logo.jsx';
 import useTitle from '../lib/useTitle.js';
 import { useI18n } from '../i18n/index.jsx';
 
@@ -9,7 +10,7 @@ export default function Maintenance() {
   useTitle('Back soon');
   return (
     <main className="maintenance">
-      <p className="wordmark">TRISORI</p>
+      <Logo variant="full" className="maintenance__logo" />
       <h1 className="maintenance__title">{t('We’ll be back soon.')}</h1>
       <p className="maintenance__text">
         {t('We’re making a few improvements to the website. Please check back shortly.')}

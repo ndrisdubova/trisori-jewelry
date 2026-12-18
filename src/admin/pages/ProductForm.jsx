@@ -12,6 +12,7 @@ const EMPTY = {
   name: '',
   category: 'rings',
   price: '',
+  stock: '',
   material: '',
   metal: 'gold',
   tag: '',
@@ -30,6 +31,8 @@ function validate(f) {
   if (!f.name.trim()) e.name = 'Enter a name.';
   const price = Number(f.price);
   if (!(price > 0)) e.price = 'Enter a price above 0.';
+  if (String(f.stock).trim() !== '' && !(Number.isInteger(Number(f.stock)) && Number(f.stock) >= 0))
+    e.stock = 'Enter a whole number, 0 or more, or leave it empty.';
   if (!f.material.trim()) e.material = 'Enter the material, e.g. 14k Yellow Gold.';
   if (!f.photos.length) e.photos = 'Add at least 1 photo: upload one or paste a link.';
   if (!f.description.trim()) e.description = 'Write a short description.';
@@ -52,6 +55,7 @@ export default function ProductForm() {
           ...EMPTY,
           ...existing,
           tag: existing.tag ?? '',
+          stock: existing.stock ?? '',
           personalize: existing.personalize ?? null,
           name_sq: existing.name_sq ?? SEED_SQ[existing.id]?.name ?? '',
           material_sq: existing.material_sq ?? SEED_SQ[existing.id]?.material ?? '',
@@ -98,6 +102,7 @@ export default function ProductForm() {
       name: form.name.trim(),
       category: form.category,
       price: Math.round(Number(form.price) * 100) / 100,
+      stock: String(form.stock).trim() === '' ? undefined : Number(form.stock),
       material: form.material.trim(),
       metal: form.metal,
       tag: form.tag || undefined,
@@ -152,6 +157,9 @@ export default function ProductForm() {
             </Field>
             <Field label="Price (USD)" error={errors.price}>
               <input name="price" type="number" min="0" step="1" inputMode="decimal" value={form.price} onChange={set('price')} />
+            </Field>
+            <Field label="In stock" error={errors.stock} hint="Pieces left. Leave empty to not count them.">
+              <input name="stock" type="number" min="0" step="1" inputMode="numeric" value={form.stock} onChange={set('stock')} placeholder="Not counted" />
             </Field>
             <Field label="Material" error={errors.material}>
               <input name="material" value={form.material} onChange={set('material')} placeholder="14k Yellow Gold" />

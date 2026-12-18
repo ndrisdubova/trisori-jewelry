@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { useAuth } from './AuthContext.jsx';
-import { getProduct, useProducts } from '../lib/catalog.js';
+import { MAX_PER_ORDER, getProduct, isTracked, maxQty, returnStock, takeStock, useProducts } from '../lib/catalog.js';
 import { GUEST, KEYS } from '../lib/keys.js';
 import { load, save } from '../lib/storage.js';
 import { subscribe } from '../lib/db.js';
@@ -11,6 +11,16 @@ import { itemKey, lineKey } from '../lib/personalize.js';
 // Bag, orders and saved address. Kept in this browser until the admin side exists;
 // `placeOrder` is the single place to connect to it later.
 const StoreContext = createContext(null);
+
+// The most bag line `key` can hold: for a counted piece, what's left after the bag's other
+// lines of the same piece (the same piece with different words makes separate lines).
+function lineMax(cart, product, key) {
+  if (!isTracked(product)) return MAX_PER_ORDER;
+  const others = cart
+    .filter((i) => i.productId === product.id && itemKey(i) !== key)
+    .reduce((n, i) => n + i.qty, 0);
+  return Math.max(0, Math.min(maxQty(product), product.stock - others));
+}
 
 function loadFor(owner) {
   const signedIn = owner !== GUEST;
@@ -57,12 +67,12 @@ export function StoreProvider({ children }) {
       updateCart((cart) => {
         const key = lineKey(productId, personalization);
         const existing = cart.find((i) => itemKey(i) === key);
+        const max = lineMax(cart, getProduct(productId), key);
+        const next = Math.min(max, (existing?.qty ?? 0) + qty);
+        if (next <= (existing?.qty ?? 0)) return cart;
         return existing
-          ? cart.map((i) => (itemKey(i) === key ? { ...i, qty: Math.min(10, i.qty + qty) } : i))
-          : [
-              ...cart,
-              { key, productId, qty: Math.min(10, qty), ...(personalization ? { personalization } : {}) },
-            ];
+          ? cart.map((i) => (itemKey(i) === key ? { ...i, qty: next } : i))
+          : [...cart, { key, productId, qty: next, ...(personalization ? { personalization } : {}) }];
       }),
     [updateCart]
   );
@@ -72,7 +82,9 @@ export function StoreProvider({ children }) {
       updateCart((cart) =>
         qty <= 0
           ? cart.filter((i) => itemKey(i) !== key)
-          : cart.map((i) => (itemKey(i) === key ? { ...i, qty: Math.min(10, qty) } : i))
+          : cart.map((i) =>
+              itemKey(i) === key ? { ...i, qty: Math.max(1, Math.min(lineMax(cart, getProduct(i.productId), key), qty)) } : i
+            )
       ),
     [updateCart]
   );
@@ -102,6 +114,8 @@ export function StoreProvider({ children }) {
           );
         })
         .filter(Boolean);
+      // Throws, placing nothing, if someone else bought the last pieces meanwhile.
+      takeStock(lines);
       const subtotal = lines.reduce((sum, l) => sum + l.price * l.qty, 0);
       const discount = computeDiscount(coupon, subtotal);
       let id = generateOrderId();
@@ -133,23 +147,47 @@ export function StoreProvider({ children }) {
     [state.owner, state.orders]
   );
 
-  const cancelOrder = useCallback((orderId) => {
-    setState((s) => {
-      const orders = s.orders.map((o) =>
-        o.id === orderId && !o.cancelledAt ? withStatus(o, 'cancelled') : o
-      );
-      save(KEYS.orders(s.owner), orders);
-      return { ...s, orders };
-    });
-  }, []);
+  const cancelOrder = useCallback(
+    (orderId) => {
+      const order = state.orders.find((o) => o.id === orderId);
+      if (!order || order.cancelledAt) return;
+      returnStock(order.items);
+      setState((s) => {
+        const orders = s.orders.map((o) =>
+          o.id === orderId && !o.cancelledAt ? withStatus(o, 'cancelled') : o
+        );
+        save(KEYS.orders(s.owner), orders);
+        return { ...s, orders };
+      });
+    },
+    [state.orders]
+  );
 
   const value = useMemo(() => {
-    const cartItems = state.cart
+    const lines = state.cart
       .map((i) => ({ ...i, key: itemKey(i), product: products.find((p) => p.id === i.productId) }))
       // A personalized piece without its words can't be made, so it is left out.
       .filter((i) => i.product && (!i.product.personalize || i.personalization));
+    // Fit each line to the stock left, in bag order. Lines with nothing left can't be checked out.
+    const used = new Map();
+    const fitted = lines.map((i) => {
+      const left = isTracked(i.product) ? i.product.stock - (used.get(i.product.id) ?? 0) : MAX_PER_ORDER;
+      const qty = Math.max(0, Math.min(i.qty, left, MAX_PER_ORDER));
+      used.set(i.product.id, (used.get(i.product.id) ?? 0) + qty);
+      return { ...i, qty };
+    });
+    const cartItems = fitted
+      .filter((i) => i.qty > 0)
+      .map((i) => ({ ...i, max: lineMax(fitted, i.product, i.key) }));
     return {
       cartItems,
+      unavailableItems: fitted.filter((i) => i.qty === 0),
+      // How many more of a piece (with these words) can go in the bag.
+      roomFor: (product, personalization = null) => {
+        const key = lineKey(product.id, personalization);
+        const inLine = fitted.find((i) => i.key === key)?.qty ?? 0;
+        return Math.max(0, lineMax(fitted, product, key) - inLine);
+      },
       cartCount: cartItems.reduce((n, i) => n + i.qty, 0),
       subtotal: cartItems.reduce((sum, i) => sum + i.product.price * i.qty, 0),
       orders: state.orders,

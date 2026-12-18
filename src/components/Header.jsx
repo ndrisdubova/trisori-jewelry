@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
+import Logo from './Logo.jsx';
 import { ChevronLeft, ChevronRight, ShoppingBag, User } from 'lucide-react';
 import Avatar from './Avatar.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
@@ -273,7 +274,7 @@ export default function Header() {
             aria-label={t('Trisori Jewelry, home')}
             onMouseEnter={scheduleClose}
           >
-            TRISORI
+            <Logo decorative />
           </Link>
 
           <nav className="nav" aria-label={t('Main')}>

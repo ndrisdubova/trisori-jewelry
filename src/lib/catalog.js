@@ -86,3 +86,48 @@ export function deleteProduct(id) {
 export function restoreCatalog() {
   write(KEY, undefined);
 }
+
+/* ---------- Stock ---------- */
+// A product's `stock` is how many pieces are left. Without it (empty in the admin) the piece is
+// not counted and can always be ordered. One order line holds at most MAX_PER_ORDER pieces.
+
+export const MAX_PER_ORDER = 10;
+export const LOW_STOCK = 3; // "Only 2 left" is shown at this many or fewer
+
+export const isTracked = (product) => Number.isFinite(product?.stock);
+
+// The most of this piece one customer can have right now.
+export const maxQty = (product) =>
+  isTracked(product) ? Math.max(0, Math.min(MAX_PER_ORDER, product.stock)) : MAX_PER_ORDER;
+
+export const isSoldOut = (product) => isTracked(product) && product.stock <= 0;
+
+// Changes stock by `sign` × each line's qty (-1 when ordered, +1 when an order is cancelled).
+// With `strict`, nothing changes and an error lists the pieces there aren't enough of.
+function moveStock(lines, sign, strict) {
+  const wanted = new Map();
+  for (const { productId, qty } of lines) wanted.set(productId, (wanted.get(productId) ?? 0) + qty);
+  const products = getProducts();
+  if (!products.some((p) => isTracked(p) && wanted.has(p.id))) return;
+  if (strict) {
+    const short = products.filter((p) => isTracked(p) && wanted.has(p.id) && p.stock < wanted.get(p.id));
+    if (short.length) {
+      const err = new Error('Not enough in stock');
+      err.short = short.map((p) => ({ id: p.id, name: p.name, stock: Math.max(0, p.stock) }));
+      throw err;
+    }
+  }
+  write(
+    KEY,
+    products.map((p) =>
+      isTracked(p) && wanted.has(p.id) ? { ...p, stock: Math.max(0, p.stock + sign * wanted.get(p.id)) } : p
+    )
+  );
+}
+
+// Takes ordered pieces out of stock, or throws (changing nothing) if there aren't enough.
+export const takeStock = (lines) => moveStock(lines, -1, true);
+// Puts a cancelled order's pieces back.
+export const returnStock = (lines) => moveStock(lines, 1, false);
+// Takes them out again when a cancelled order is reopened, even if that empties the stock.
+export const retakeStock = (lines) => moveStock(lines, -1, false);

@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import { CATEGORIES, getCategory } from '../../data/products.js';
-import { deleteProduct, saveProduct, useRawProducts } from '../../lib/catalog.js';
+import { LOW_STOCK, deleteProduct, isTracked, saveProduct, useRawProducts } from '../../lib/catalog.js';
 import { useToast } from '../../context/ToastContext.jsx';
 import MediaImg from '../../components/MediaImg.jsx';
 import { Dialog, Empty, PageHead, Toggle } from '../ui.jsx';
@@ -62,6 +62,7 @@ export default function Products() {
                 <th>Product</th>
                 <th className="a-hide-sm">Category</th>
                 <th>Price</th>
+                <th>Stock</th>
                 <th>Personalizable</th>
                 <th aria-label="Actions" />
               </tr>
@@ -85,6 +86,17 @@ export default function Products() {
                   </td>
                   <td className="a-hide-sm">{getCategory(p.category)?.name ?? p.category}</td>
                   <td>{money(p.price)}</td>
+                  <td>
+                    {isTracked(p) ? (
+                      p.stock > 0 ? (
+                        <span className={p.stock <= LOW_STOCK ? 'a-stock-low' : undefined}>{p.stock}</span>
+                      ) : (
+                        <span className="a-stock-out">Sold out</span>
+                      )
+                    ) : (
+                      <span className="a-muted" title="Not counted">—</span>
+                    )}
+                  </td>
                   <td>
                     <Toggle
                       checked={Boolean(p.personalize)}

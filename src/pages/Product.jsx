@@ -11,7 +11,7 @@ import ProductGallery from '../components/ProductGallery.jsx';
 import Reveal from '../components/Reveal.jsx';
 import NotFound from './NotFound.jsx';
 import { formatPrice, getCategory } from '../data/products.js';
-import { useProducts } from '../lib/catalog.js';
+import { LOW_STOCK, isSoldOut, isTracked, maxQty, useProducts } from '../lib/catalog.js';
 import useTitle from '../lib/useTitle.js';
 import {
   ALLOWED_HINT,
@@ -103,7 +103,7 @@ export default function Product() {
   const product = products.find((p) => p.id === id);
   useTitle(product?.name);
   const { user } = useAuth();
-  const { addToCart } = useStore();
+  const { addToCart, roomFor } = useStore();
   const { showToast } = useToast();
   const navigate = useNavigate();
   const [qty, setQty] = useState(1);
@@ -133,18 +133,32 @@ export default function Product() {
     return value;
   };
 
+  // Stock: the quantity can't go past what's left (or 10 for pieces that aren't counted).
+  const max = maxQty(product);
+  const soldOut = isSoldOut(product);
+  const lowStock = isTracked(product) && !soldOut && product.stock <= LOW_STOCK;
+  const count = Math.max(1, Math.min(qty, max));
+
   const category = getCategory(product.category);
   const related = products.filter((p) => p.category === product.category && p.id !== product.id);
 
   const handleAdd = () => {
     const personalization = personalize();
     if (product.personalize && !personalization) return;
-    addToCart(product.id, qty, personalization);
+    // Only as many as are left: the bag may already hold some of this piece.
+    const room = roomFor(product, personalization);
+    if (room <= 0) {
+      showToast(t('Your bag already has all {n} you can order.', { n: max }));
+      return;
+    }
+    addToCart(product.id, Math.min(count, room), personalization);
     flyToBag(imageRef.current);
     showToast(
-      personalization
-        ? t('{piece}, “{text}”, added to your bag', { piece: product.name, text: personalization.text })
-        : t('{piece} added to your bag', { piece: product.name })
+      count > room
+        ? t('Only {n} more could be added: that is all that’s left.', { n: room })
+        : personalization
+          ? t('{piece}, “{text}”, added to your bag', { piece: product.name, text: personalization.text })
+          : t('{piece} added to your bag', { piece: product.name })
     );
     setAdded(true);
     clearTimeout(addedTimer.current);
@@ -157,7 +171,7 @@ export default function Product() {
     const words = personalization
       ? `&text=${encodeURIComponent(personalization.text)}&font=${personalization.font}`
       : '';
-    const checkout = `/checkout?buy=${product.id}&qty=${qty}${words}`;
+    const checkout = `/checkout?buy=${product.id}&qty=${count}${words}`;
     navigate(user ? checkout : `/login?next=${encodeURIComponent(checkout)}`);
   };
 
@@ -186,6 +200,11 @@ export default function Product() {
               <h1 className="product__name">{product.name}</h1>
               <p className="product__material">{product.material}</p>
               <p className="product__price">{formatPrice(product.price)}</p>
+              {soldOut ? (
+                <p className="stock-note stock-note--out">{t('Sold out')}</p>
+              ) : lowStock ? (
+                <p className="stock-note">{product.stock === 1 ? t('Only 1 left') : t('Only {n} left', { n: product.stock })}</p>
+              ) : null}
               <p className="product__description">{product.description}</p>
 
               {product.personalize ? (
@@ -203,24 +222,34 @@ export default function Product() {
                 />
               ) : null}
 
-              <div className="product__qty">
-                <span>{t('Quantity')}</span>
-                <QuantityStepper value={qty} onChange={setQty} />
-              </div>
+              {soldOut ? (
+                <div className="product__actions product__actions--buy">
+                  <button type="button" className="btn btn--dark btn--block btn--tall" disabled>
+                    {t('Sold out')}
+                  </button>
+                </div>
+              ) : (
+                <>
+                  <div className="product__qty">
+                    <span>{t('Quantity')}</span>
+                    <QuantityStepper value={count} onChange={setQty} max={max} />
+                  </div>
 
-              <div className="product__actions product__actions--buy">
-                <button
-                  type="button"
-                  className={`btn btn--outline btn--block btn--tall ${added ? 'is-added' : ''}`}
-                  onClick={handleAdd}
-                >
-                  {added ? <Check size={18} /> : <ShoppingBag size={18} />}
-                  {added ? t('Added to bag') : t('Add to Bag')}
-                </button>
-                <button type="button" className="btn btn--dark btn--block btn--tall" onClick={handleBuyNow}>
-                  {t('Buy Now')}
-                </button>
-              </div>
+                  <div className="product__actions product__actions--buy">
+                    <button
+                      type="button"
+                      className={`btn btn--outline btn--block btn--tall ${added ? 'is-added' : ''}`}
+                      onClick={handleAdd}
+                    >
+                      {added ? <Check size={18} /> : <ShoppingBag size={18} />}
+                      {added ? t('Added to bag') : t('Add to Bag')}
+                    </button>
+                    <button type="button" className="btn btn--dark btn--block btn--tall" onClick={handleBuyNow}>
+                      {t('Buy Now')}
+                    </button>
+                  </div>
+                </>
+              )}
               <Link to={`/contact?piece=${encodeURIComponent(product.name)}`} className="link product__ask">
                 <Mail size={16} /> {t('Ask a question about this piece')}
               </Link>

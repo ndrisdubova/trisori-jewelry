@@ -35,11 +35,14 @@ const PROMISES = [
 ];
 
 // Hero parallax: the photo drifts slower than the page and the text fades as you scroll.
+// On touch screens the page scrolls ahead of these script updates, so the photo would
+// stutter: there the effect is done in CSS instead (see .hero__parallax in index.css).
 function useHeroParallax() {
   const heroRef = useRef(null);
   useEffect(() => {
     const hero = heroRef.current;
-    if (!hero || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
+    if (!hero) return undefined;
+    if (window.matchMedia('(prefers-reduced-motion: reduce), (hover: none)').matches) return undefined;
     let frame = 0;
     const update = () => {
       frame = 0;

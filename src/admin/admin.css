@@ -48,11 +48,6 @@
 
 /* ---------- Text helpers ---------- */
 
-.a-wordmark {
-  font-size: 15px;
-  letter-spacing: 0.38em;
-  color: var(--a-text);
-}
 .a-title {
   font-size: 22px;
   font-weight: 650;
@@ -117,7 +112,7 @@
 }
 .a-side__brand {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 10px;
   padding: 0 10px;
 }
@@ -1107,4 +1102,31 @@
   max-height: 220px;
   border-radius: 8px;
   background: #000;
+}
+
+/* Stock in the product list */
+.a-stock-low {
+  color: var(--a-warn);
+  font-weight: 600;
+}
+.a-stock-out {
+  color: var(--a-danger);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* Logo */
+.a-logo .logo__mark {
+  height: 30px;
+}
+.a-logo .logo__wordmark {
+  height: 20px;
+}
+.a-logo.logo--lockup {
+  gap: 8px;
+}
+.a-login__logo {
+  display: block;
+  height: 110px;
+  margin-bottom: 20px;
 }

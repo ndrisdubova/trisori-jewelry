@@ -18,7 +18,7 @@ import { KEYS } from '../lib/keys.js';
 export const ADMIN_EMAIL = 'admin@trisori.com';
 const ADMIN_HASH = '2c5200efa5a7f2109477426a309c403e8007e58df7a1a0af47669afaa56fab6f';
 const ADMIN_KEY_CHECK = '1b8f5e691d19c7b29736fc0348aa002ac95ec1350bac40789f2091ab7a68d652';
-const MAINTENANCE_HASH = '9a630b1be33c4c1d7971bdf32dca659f116f3613dbdd2c3a0e6fcd13a16b90c8';
+const MAINTENANCE_HASH = 'a4ff77678d537f67161fe6408d38da9066cc62935b7a0b4f6eac2aabfbffff88';
 
 const SESSION_KEY = 'trisori:admin-session';
 const GUARD_KEY = 'trisori:admin-guard';

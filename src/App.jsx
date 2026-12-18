@@ -53,6 +53,9 @@ export default function App() {
   // sees the site, with a reminder at the top.
   if (maintenance && !isAdmin) return <Maintenance />;
 
+  // The sign-in and sign-up pages fill the screen on their own, without the footer.
+  const isAuthPage = pathname === '/login' || pathname === '/signup';
+
   return (
     <>
       {maintenance ? (
@@ -84,7 +87,7 @@ export default function App() {
           <Route path="*" element={<NotFound />} />
         </Routes>
       </main>
-      <Footer />
+      {isAuthPage ? null : <Footer />}
       <BackToTop />
       <AdminPanelButton />
     </>
