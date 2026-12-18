@@ -5,6 +5,7 @@ const KEY = 'trisori:settings';
 export const DEFAULT_SETTINGS = Object.freeze({
   maintenance: false,
   adminTheme: 'light',
+  adminSidebarCollapsed: false, // on large screens, the admin sidebar shows only the logo and icons
 });
 
 const withDefaults = (s) =>

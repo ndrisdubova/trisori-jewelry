@@ -8,13 +8,15 @@ import {
   Menu,
   Newspaper,
   Package,
+  PanelLeftClose,
+  PanelLeftOpen,
   Settings as SettingsIcon,
   ShoppingBag,
   X,
 } from 'lucide-react';
 import { adminSignOut } from './auth.js';
 import Logo from '../components/Logo.jsx';
-import { useSettings } from '../lib/settings.js';
+import { updateSettings, useSettings } from '../lib/settings.js';
 import { useDbVersion } from '../lib/db.js';
 import { getMessages } from '../lib/messages.js';
 
@@ -30,7 +32,7 @@ const NAV = [
 export default function AdminLayout() {
   const { pathname } = useLocation();
   const [open, setOpen] = useState(false);
-  const { maintenance, adminTheme } = useSettings();
+  const { maintenance, adminTheme, adminSidebarCollapsed: collapsed } = useSettings();
   const logoTone = adminTheme === 'dark' ? 'light' : 'dark';
   useDbVersion();
   const unread = getMessages().filter((m) => !m.read).length;
@@ -47,7 +49,7 @@ export default function AdminLayout() {
   }, [pathname]);
 
   return (
-    <div className={`a-shell ${open ? 'is-open' : ''}`}>
+    <div className={`a-shell ${open ? 'is-open' : ''} ${collapsed ? 'is-collapsed' : ''}`}>
       <aside className="a-side" aria-label="Admin">
         <div className="a-side__brand">
           <Logo tone={logoTone} className="a-logo" />
@@ -55,21 +57,38 @@ export default function AdminLayout() {
         </div>
         <nav className="a-nav">
           {NAV.map(({ to, label, icon: Icon, end, badge }) => (
-            <NavLink key={to} to={to} end={end} className={({ isActive }) => `a-nav__link ${isActive ? 'is-active' : ''}`}>
+            <NavLink
+              key={to}
+              to={to}
+              end={end}
+              className={({ isActive }) => `a-nav__link ${isActive ? 'is-active' : ''}`}
+              title={collapsed ? label : undefined}
+            >
               <Icon size={17} strokeWidth={1.8} />
-              <span>{label}</span>
+              <span className="a-nav__label">{label}</span>
               {badge === 'unread' && unread ? <span className="a-count">{unread}</span> : null}
             </NavLink>
           ))}
         </nav>
         <div className="a-side__foot">
-          <a href="/" target="_blank" rel="noreferrer" className="a-nav__link">
+          <a href="/" target="_blank" rel="noreferrer" className="a-nav__link" title={collapsed ? 'View website' : undefined}>
             <ExternalLink size={17} strokeWidth={1.8} />
-            <span>View website</span>
+            <span className="a-nav__label">View website</span>
           </a>
-          <button type="button" className="a-nav__link" onClick={adminSignOut}>
+          <button type="button" className="a-nav__link" onClick={adminSignOut} title={collapsed ? 'Sign out' : undefined}>
             <LogOut size={17} strokeWidth={1.8} />
-            <span>Sign out</span>
+            <span className="a-nav__label">Sign out</span>
+          </button>
+          {/* Large screens only: on phones the sidebar is a slide-out menu. */}
+          <button
+            type="button"
+            className="a-nav__link a-side__collapse"
+            onClick={() => updateSettings({ adminSidebarCollapsed: !collapsed })}
+            aria-expanded={!collapsed}
+            title={collapsed ? 'Expand sidebar' : undefined}
+          >
+            {collapsed ? <PanelLeftOpen size={17} strokeWidth={1.8} /> : <PanelLeftClose size={17} strokeWidth={1.8} />}
+            <span className="a-nav__label">{collapsed ? 'Expand sidebar' : 'Collapse sidebar'}</span>
           </button>
         </div>
       </aside>

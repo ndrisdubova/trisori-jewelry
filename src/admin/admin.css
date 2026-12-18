@@ -222,9 +222,62 @@
   }
   .a-main {
     margin-left: 232px;
+    transition: margin-left 0.25s ease;
   }
   .a-content {
     padding: 32px 40px 80px;
+  }
+
+  /* Collapsed sidebar: just the shield and the icons (labels show as tooltips). */
+  .a-side {
+    overflow: hidden;
+    transition:
+      transform 0.25s ease,
+      width 0.25s ease;
+  }
+  .a-nav__link {
+    white-space: nowrap;
+  }
+  .a-side .logo__wordmark,
+  .a-side__tag,
+  .a-nav__label {
+    transition: opacity 0.2s ease;
+  }
+  .a-shell.is-collapsed .a-side {
+    width: 66px;
+  }
+  .a-shell.is-collapsed .a-main {
+    margin-left: 66px;
+  }
+  .a-shell.is-collapsed .a-side .logo__wordmark,
+  .a-shell.is-collapsed .a-side__tag,
+  .a-shell.is-collapsed .a-nav__label {
+    opacity: 0;
+    pointer-events: none;
+  }
+  .a-shell.is-collapsed .a-side__brand {
+    padding: 0 8px;
+  }
+  .a-shell.is-collapsed .a-nav__link {
+    padding-left: 12px;
+  }
+  .a-nav__link {
+    position: relative;
+  }
+  /* The unread count becomes a small badge on the icon. */
+  .a-shell.is-collapsed .a-count {
+    position: absolute;
+    top: 2px;
+    left: 24px;
+    min-width: 16px;
+    padding: 0 4px;
+    font-size: 10px;
+    line-height: 16px;
+  }
+}
+@media (max-width: 959px) {
+  .a-side__collapse {
+    display: none;
   }
 }
 
