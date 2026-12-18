@@ -3953,7 +3953,7 @@ a.list-row:hover strong {
 }
 
 
-/* The admin's profile picture: the same as everyone's, with a small gold mark */
+/* The admin's profile picture: the same as everyone's, with a thin gold ring */
 .account-link.is-admin,
 .mobile-menu__pill.is-admin {
   position: relative;
@@ -3962,20 +3962,6 @@ a.list-row:hover strong {
   box-shadow:
     0 0 0 2px #fff,
     0 0 0 3.5px var(--gold);
-}
-.account-link.is-admin::after,
-.mobile-menu__pill.is-admin .avatar + * {
-  content: '';
-}
-.account-link.is-admin::after {
-  position: absolute;
-  right: -1px;
-  bottom: 2px;
-  width: 11px;
-  height: 11px;
-  border-radius: 50%;
-  border: 2px solid #fff;
-  background: linear-gradient(135deg, #f3dca8, #c99a52);
 }
 .mobile-menu__pill.is-admin .avatar {
   box-shadow:
