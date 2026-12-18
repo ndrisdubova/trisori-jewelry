@@ -1,0 +1,95 @@
+import { useEffect, useState } from 'react';
+import { NavLink, Outlet, useLocation } from 'react-router-dom';
+import {
+  ExternalLink,
+  LayoutDashboard,
+  LogOut,
+  Mail,
+  Menu,
+  Newspaper,
+  Package,
+  Settings as SettingsIcon,
+  ShoppingBag,
+  X,
+} from 'lucide-react';
+import { adminSignOut } from './auth.js';
+import { useSettings } from '../lib/settings.js';
+import { useDbVersion } from '../lib/db.js';
+import { getMessages } from '../lib/messages.js';
+
+const NAV = [
+  { to: '/admin', label: 'Dashboard', icon: LayoutDashboard, end: true },
+  { to: '/admin/products', label: 'Products', icon: Package },
+  { to: '/admin/orders', label: 'Orders', icon: ShoppingBag },
+  { to: '/admin/messages', label: 'Messages', icon: Mail, badge: 'unread' },
+  { to: '/admin/newsletter', label: 'Newsletter', icon: Newspaper },
+  { to: '/admin/settings', label: 'Settings', icon: SettingsIcon },
+];
+
+export default function AdminLayout() {
+  const { pathname } = useLocation();
+  const [open, setOpen] = useState(false);
+  const { maintenance } = useSettings();
+  useDbVersion();
+  const unread = getMessages().filter((m) => !m.read).length;
+
+  // Close the phone menu after moving to another page.
+  const [lastPath, setLastPath] = useState(pathname);
+  if (lastPath !== pathname) {
+    setLastPath(pathname);
+    setOpen(false);
+  }
+  useEffect(() => {
+    const title = NAV.find((n) => (n.end ? pathname === n.to : pathname.startsWith(n.to)))?.label;
+    document.title = `${title ?? 'Admin'} · Trisori Admin`;
+  }, [pathname]);
+
+  return (
+    <div className={`a-shell ${open ? 'is-open' : ''}`}>
+      <aside className="a-side" aria-label="Admin">
+        <div className="a-side__brand">
+          <span className="a-wordmark">TRISORI</span>
+          <span className="a-side__tag">Admin</span>
+        </div>
+        <nav className="a-nav">
+          {NAV.map(({ to, label, icon: Icon, end, badge }) => (
+            <NavLink key={to} to={to} end={end} className={({ isActive }) => `a-nav__link ${isActive ? 'is-active' : ''}`}>
+              <Icon size={17} strokeWidth={1.8} />
+              <span>{label}</span>
+              {badge === 'unread' && unread ? <span className="a-count">{unread}</span> : null}
+            </NavLink>
+          ))}
+        </nav>
+        <div className="a-side__foot">
+          <a href="/" target="_blank" rel="noreferrer" className="a-nav__link">
+            <ExternalLink size={17} strokeWidth={1.8} />
+            <span>View website</span>
+          </a>
+          <button type="button" className="a-nav__link" onClick={adminSignOut}>
+            <LogOut size={17} strokeWidth={1.8} />
+            <span>Sign out</span>
+          </button>
+        </div>
+      </aside>
+      <button type="button" className="a-scrim" aria-label="Close menu" onClick={() => setOpen(false)} />
+
+      <div className="a-main">
+        <header className="a-top">
+          <button type="button" className="a-icon-btn a-top__menu" onClick={() => setOpen((o) => !o)} aria-label="Menu">
+            {open ? <X size={20} /> : <Menu size={20} />}
+          </button>
+          <span className="a-wordmark a-top__brand">TRISORI</span>
+        </header>
+        {maintenance ? (
+          <div className="a-banner">
+            Maintenance mode is on. Visitors see the “back soon” page.{' '}
+            <NavLink to="/admin/settings">Settings</NavLink>
+          </div>
+        ) : null}
+        <main className="a-content">
+          <Outlet />
+        </main>
+      </div>
+    </div>
+  );
+}

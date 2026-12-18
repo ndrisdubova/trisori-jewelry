@@ -1,0 +1,330 @@
+import { useMemo, useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Banknote, Check, ShoppingBag, Tag, X } from 'lucide-react';
+import EmptyState from '../components/EmptyState.jsx';
+import Engraving from '../components/Engraving.jsx';
+import ItemThumb from '../components/ItemThumb.jsx';
+import { useAuth } from '../context/AuthContext.jsx';
+import { useStore } from '../context/StoreContext.jsx';
+import { getProduct, localize } from '../lib/catalog.js';
+import { computeDiscount, findCoupon } from '../lib/coupons.js';
+import { formatMoney, formatPrice } from '../lib/format.js';
+import { lineKey, validPersonalization } from '../lib/personalize.js';
+import useTitle from '../lib/useTitle.js';
+import { useI18n } from '../i18n/index.jsx';
+
+function Field({ label, error, optional, wide, children }) {
+  const { t } = useI18n();
+  return (
+    <label className={`field ${wide ? 'field--wide' : ''} ${error ? 'has-error' : ''}`}>
+      <span className="field__label">
+        {label} {optional ? <span className="muted">{t('(optional)')}</span> : null}
+      </span>
+      {children}
+      {error ? <span className="field__error">{error}</span> : null}
+    </label>
+  );
+}
+
+export default function Checkout() {
+  const { t, lang } = useI18n();
+  useTitle('Checkout');
+  const [params] = useSearchParams();
+  const buy = params.get('buy');
+  const buyQty = Math.max(1, Math.min(10, parseInt(params.get('qty'), 10) || 1));
+  const buyText = params.get('text');
+  const buyFont = params.get('font');
+  const { user } = useAuth();
+  const { cartItems, savedAddress, placeOrder } = useStore();
+  const navigate = useNavigate();
+
+  // "Buy Now" checks out one piece without touching the bag.
+  const liveItems = useMemo(() => {
+    if (buy) {
+      const product = localize(getProduct(buy), lang);
+      if (!product) return [];
+      // A personalized piece needs its words and font to be made.
+      const personalization = validPersonalization(product, buyText, buyFont);
+      if (product.personalize && !personalization) return [];
+      return [
+        { key: lineKey(product.id, personalization), product, qty: buyQty, personalization },
+      ];
+    }
+    return cartItems;
+  }, [buy, buyQty, buyText, buyFont, cartItems, lang]);
+  // Once the order is submitted, keep showing what was ordered while we move on.
+  const [frozenItems, setFrozenItems] = useState(null);
+  const items = frozenItems ?? liveItems;
+
+  const subtotal = items.reduce((sum, i) => sum + i.product.price * i.qty, 0);
+  const [coupon, setCoupon] = useState(null);
+  const [promo, setPromo] = useState('');
+  const [promoError, setPromoError] = useState('');
+  const [applying, setApplying] = useState(false);
+  const discount = computeDiscount(coupon, subtotal);
+  const total = subtotal - discount;
+
+  const [form, setForm] = useState({
+    fullName: savedAddress?.fullName ?? user?.name ?? '',
+    phone: savedAddress?.phone ?? '',
+    street: savedAddress?.street ?? '',
+    city: savedAddress?.city ?? '',
+    notes: '',
+  });
+  const [errors, setErrors] = useState({});
+  const [placing, setPlacing] = useState(false);
+
+  const set = (key) => (e) => {
+    setForm((f) => ({ ...f, [key]: e.target.value }));
+    if (errors[key]) setErrors((er) => ({ ...er, [key]: undefined }));
+  };
+
+  const applyPromo = async () => {
+    if (applying || !promo.trim()) return;
+    setApplying(true);
+    setPromoError('');
+    try {
+      setCoupon(await findCoupon(promo, subtotal));
+      setPromo('');
+    } catch (err) {
+      setPromoError(t(err.message, err.vars));
+    } finally {
+      setApplying(false);
+    }
+  };
+
+  const submit = async (e) => {
+    e.preventDefault();
+    if (placing) return;
+    const er = {};
+    if (!form.fullName.trim()) er.fullName = t('Please enter the recipient’s name.');
+    if (form.phone.replace(/\D/g, '').length < 7) er.phone = t('Please enter a valid phone number.');
+    if (!form.street.trim()) er.street = t('Please enter a street address.');
+    if (!form.city.trim()) er.city = t('Please enter a city.');
+    setErrors(er);
+    if (Object.keys(er).length) {
+      document.querySelector(`[name="${Object.keys(er)[0]}"]`)?.focus();
+      return;
+    }
+    setPlacing(true);
+    if (coupon) {
+      // Re-check in case the code was switched off or expired meanwhile.
+      try {
+        await findCoupon(coupon.code, subtotal);
+      } catch (err) {
+        setCoupon(null);
+        setPromoError(`${coupon.code}: ${t(err.message, err.vars)} ${t('Your total has been updated.')}`);
+        setPlacing(false);
+        return;
+      }
+    }
+    setFrozenItems(items);
+    await new Promise((r) => setTimeout(r, 800));
+    const order = placeOrder({
+      items: items.map((i) => ({
+        productId: i.product.id,
+        qty: i.qty,
+        personalization: i.personalization ?? null,
+      })),
+      address: {
+        fullName: form.fullName.trim(),
+        phone: form.phone.trim(),
+        street: form.street.trim(),
+        city: form.city.trim(),
+        notes: form.notes.trim(),
+      },
+      coupon,
+      fromCart: !buy,
+    });
+    navigate(`/order-complete/${order.id}`, { replace: true });
+  };
+
+  if (items.length === 0) {
+    return (
+      <section className="section section--page">
+        <div className="container">
+          <EmptyState
+            icon={ShoppingBag}
+            title={t('Nothing to check out.')}
+            message={t('Add a piece to your bag first.')}
+            actionTo="/collections"
+            actionLabel={t('Explore collections')}
+          />
+        </div>
+      </section>
+    );
+  }
+
+  return (
+    <section className="section section--page">
+      <div className="container">
+        <header className="page-head">
+          <h1 className="h1">{t('Checkout.')}</h1>
+          <p className="lead muted">{t('Free delivery. Pay in cash when your order arrives.')}</p>
+        </header>
+
+        <form className="checkout" onSubmit={submit} noValidate>
+          <div className="checkout__main">
+            <section className="checkout__section">
+              <h2 className="h3">{t('Where should we deliver?')}</h2>
+              <div className="form">
+                <Field label={t('Full name')} error={errors.fullName}>
+                  <input name="fullName" autoComplete="name" value={form.fullName} onChange={set('fullName')} />
+                </Field>
+                <Field label={t('Phone number')} error={errors.phone}>
+                  <input
+                    name="phone"
+                    type="tel"
+                    autoComplete="tel"
+                    value={form.phone}
+                    onChange={set('phone')}
+                    placeholder={t('So the courier can reach you')}
+                  />
+                </Field>
+                <Field label={t('Street address')} error={errors.street} wide>
+                  <input
+                    name="street"
+                    autoComplete="street-address"
+                    value={form.street}
+                    onChange={set('street')}
+                    placeholder={t('Street, building, apartment')}
+                  />
+                </Field>
+                <Field label={t('City')} error={errors.city}>
+                  <input name="city" autoComplete="address-level2" value={form.city} onChange={set('city')} />
+                </Field>
+                <Field label={t('Delivery notes')} optional>
+                  <input
+                    name="notes"
+                    value={form.notes}
+                    onChange={set('notes')}
+                    placeholder={t('Gate code, landmark…')}
+                  />
+                </Field>
+              </div>
+            </section>
+
+            <section className="checkout__section">
+              <h2 className="h3">{t('How would you like to pay?')}</h2>
+              <div className="pay-option" role="radio" aria-checked="true">
+                <span className="pay-option__icon">
+                  <Banknote size={22} />
+                </span>
+                <span className="pay-option__text">
+                  <strong>{t('Cash on Delivery')}</strong>
+                  <span className="muted">{t('Pay in cash when your order arrives.')}</span>
+                </span>
+                <span className="pay-option__check">
+                  <Check size={16} strokeWidth={3} />
+                </span>
+              </div>
+              <p className="small muted checkout__hint">
+                {t('Cash is currently the only payment method. Please have {amount} ready for the courier.', {
+                  amount: formatMoney(total),
+                })}
+              </p>
+            </section>
+
+            <section className="checkout__section">
+              <h2 className="h3">{t('Promo code')}</h2>
+              {coupon ? (
+                <div className="coupon">
+                  <span className="coupon__icon">
+                    <Tag size={18} />
+                  </span>
+                  <span className="coupon__text">
+                    <strong>{coupon.code}</strong>
+                    <span>
+                      {t(coupon.description)} · {t('You save {amount}', { amount: formatMoney(discount) })}
+                    </span>
+                  </span>
+                  <button type="button" className="text-btn" onClick={() => setCoupon(null)}>
+                    <X size={15} /> {t('Remove')}
+                  </button>
+                </div>
+              ) : (
+                <>
+                  <div className={`promo ${promoError ? 'has-error' : ''}`}>
+                    <Tag size={18} className="promo__icon" />
+                    <input
+                      name="promo"
+                      value={promo}
+                      onChange={(e) => {
+                        setPromo(e.target.value);
+                        if (promoError) setPromoError('');
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          applyPromo();
+                        }
+                      }}
+                      placeholder={t('Enter a promo code')}
+                      autoCapitalize="characters"
+                      autoComplete="off"
+                    />
+                    <button
+                      type="button"
+                      className={`btn btn--small ${promo.trim() ? 'btn--dark' : 'btn--muted'}`}
+                      onClick={applyPromo}
+                      disabled={!promo.trim() || applying}
+                    >
+                      {applying ? <span className="spinner" aria-hidden="true" /> : t('Apply')}
+                    </button>
+                  </div>
+                  {promoError ? <p className="field__error">{promoError}</p> : null}
+                </>
+              )}
+            </section>
+          </div>
+
+          <aside className="summary checkout__summary">
+            <h2 className="summary__title">{t('Order summary')}</h2>
+            <ul className="summary__items">
+              {items.map(({ key, product, qty, personalization }) => (
+                <li key={key}>
+                  <ItemThumb productId={product.id} personalization={personalization} />
+                  <span>
+                    <strong>{product.name}</strong>
+                    <span className="muted small">{t('Qty {n}', { n: qty })}</span>
+                    <Engraving value={personalization} />
+                  </span>
+                  <span>{formatPrice(product.price * qty)}</span>
+                </li>
+              ))}
+            </ul>
+            <div className="summary__row">
+              <span>{t('Subtotal')}</span>
+              <span>{formatPrice(subtotal)}</span>
+            </div>
+            {coupon ? (
+              <div className="summary__row">
+                <span>{t('Discount ({code})', { code: coupon.code })}</span>
+                <span className="text-success">−{formatMoney(discount)}</span>
+              </div>
+            ) : null}
+            <div className="summary__row">
+              <span>{t('Delivery')}</span>
+              <span className="text-success">{t('Free')}</span>
+            </div>
+            <div className="summary__row">
+              <span>{t('Payment')}</span>
+              <span>{t('Cash on delivery')}</span>
+            </div>
+            <div className="summary__row summary__row--total">
+              <span>{t('Total')}</span>
+              <span>{formatMoney(total)}</span>
+            </div>
+            <button type="submit" className="btn btn--dark btn--block btn--tall" disabled={placing}>
+              {placing ? <span className="spinner" aria-hidden="true" /> : null}
+              {placing ? t('Placing your order…') : t('Place Order · {amount}', { amount: formatMoney(total) })}
+            </button>
+            <Link to={buy ? `/piece/${buy}` : '/bag'} className="summary__back">
+              {buy ? t('Back to the piece') : t('Back to bag')}
+            </Link>
+          </aside>
+        </form>
+      </div>
+    </section>
+  );
+}
