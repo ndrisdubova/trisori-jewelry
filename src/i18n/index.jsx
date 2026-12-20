@@ -1,27 +1,24 @@
-// Languages: English (default) and Albanian.
+// The website is in Albanian. (The admin is in English: it uses <LanguageProvider forced="en">.)
 // Text is written in English in the code and wrapped in t('…'); `sq.js` gives the Albanian for
-// each English sentence. Anything missing from sq.js simply shows in English.
+// each English sentence. Anything missing from sq.js would show in English, so add it there.
 // Placeholders: t('Thank you, {name}.', { name }) .
 import { createContext, useCallback, useContext, useEffect, useMemo } from 'react';
-import { useStored, write } from '../lib/db.js';
-import { DICTS, fill, setCurrentLang, translate } from './core.js';
+import { fill, setCurrentLang, translate } from './core.js';
 
-const KEY = 'trisori:lang';
+export const SITE_LANG = 'sq';
 
-const I18nContext = createContext({ lang: 'en', setLang: () => {}, t: (s, v) => fill(s, v) });
+const I18nContext = createContext({ lang: 'en', t: (s, v) => fill(s, v) });
 
 export function LanguageProvider({ children, forced }) {
-  const stored = useStored(KEY, 'en');
-  const lang = forced ?? (DICTS[stored] !== undefined ? stored : 'en');
-  if (!forced) setCurrentLang(lang); // dates formatted during this render use the right language
+  const lang = forced ?? SITE_LANG;
+  if (!forced) setCurrentLang(lang); // dates and prices formatted during this render use Albanian
 
   useEffect(() => {
     if (!forced) document.documentElement.lang = lang;
   }, [lang, forced]);
 
-  const setLang = useCallback((l) => write(KEY, l), []);
   const t = useCallback((text, vars) => translate(lang, text, vars), [lang]);
-  const value = useMemo(() => ({ lang, setLang, t }), [lang, setLang, t]);
+  const value = useMemo(() => ({ lang, t }), [lang, t]);
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
 }
 

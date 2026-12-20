@@ -30,7 +30,7 @@ The API listens on http://localhost:4000. Check it at http://localhost:4000/api/
 | `ADMIN_ORDERS_URL` | Link in the emails to the admin.                             |
 | `STORE_TIMEZONE`   | Time zone for dates in the emails (default Europe/Tirane).   |
 | `ADMIN_PASSWORD_HASH` | The admin password, as a hash: run `npm run hash-password`, type the password, paste the line. Needed for coupons. |
-| `ADMIN_TOKEN_SECRET`  | Long random value that signs the admin's sign-in (8 hours). Without it, the admin is signed out of the server at each restart. |
+| `ADMIN_TOKEN_SECRET`  | Long random value that signs everyone's sign-in (5 hours). Without it, the admin is signed out of the server at each restart. |
 | `SITE_URL`         | The website's address, for links in emails to customers (default: the first `CLIENT_ORIGIN`). |
 
 `.env` holds secrets (the email password, the admin password's hash) and is never committed.
@@ -51,9 +51,10 @@ When you change the admin password on the website, make a new `ADMIN_PASSWORD_HA
 
 `POST /api/admin/import` copies what a browser saved before the database (Admin → Settings → Database).
 
-**Signing in:** `/api/auth/login` gives a token (customers: 30 days, the admin: 8 hours) that the website
+**Signing in:** `/api/auth/login` gives a token (valid 5 hours, for customers and the admin) that the website
 sends with each request. The admin's password is `ADMIN_PASSWORD_HASH`; customers' passwords are in
-`users`. Wrong passwords are limited to 10 per 15 minutes per visitor.
+`users`. 4 wrong passwords in a row lock an account for 5 minutes, on every device (`loginguards`
+collection); each visitor can also try at most 30 times per 15 minutes.
 
 ## Emails (in Albanian, to the owner)
 
@@ -65,7 +66,7 @@ sends with each request. The admin's password is `ADMIN_PASSWORD_HASH`; customer
 
 Saved in MongoDB (`coupons` collection). The admin manages them in Admin → Coupons.
 
-- `POST /api/admin/login`: the admin password → a token for 8 hours (5 wrong tries per 15 minutes).
+- `POST /api/admin/login`: the admin password → a token for 5 hours (same lock: 4 wrong passwords → 5 minutes).
   The website gets it when the admin signs in.
 - `GET/POST /api/admin/coupons`, `PATCH/DELETE /api/admin/coupons/:id`: list, create, change, delete
   (admin token needed). An empty code gets a random one like `TR-7K3P9Q`.

@@ -24,6 +24,7 @@ import Maintenance from './pages/Maintenance.jsx';
 import { useSettings } from './lib/settings.js';
 import { useAdminActivity, useIsAdmin } from './admin/auth.js';
 import useServerSync from './lib/useServerSync.js';
+import { useI18n } from './i18n/index.jsx';
 
 // The admin side is loaded only when someone opens /admin; nothing on the website links to it.
 const AdminApp = lazy(() => import('./admin/AdminApp.jsx'));
@@ -43,6 +44,7 @@ export default function App() {
   const isAdmin = useIsAdmin();
   useAdminActivity();
   useServerSync();
+  const { t } = useI18n();
 
   if (pathname === '/admin' || pathname.startsWith('/admin/')) {
     return (
@@ -63,13 +65,13 @@ export default function App() {
     <>
       {maintenance ? (
         <div className="maintenance-bar" role="status">
-          Maintenance mode is on: visitors see the “back soon” page.
+          {t('Maintenance mode is on: visitors see the “back soon” page.')}
         </div>
       ) : null}
       <ScrollToTop />
       <PromoFromLink />
       <a className="skip-link" href="#main">
-        Skip to content
+        {t('Skip to content')}
       </a>
       <Header />
       <main id="main" key={pathname} className="page-enter">

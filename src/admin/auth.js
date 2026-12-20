@@ -24,10 +24,13 @@ const MAINTENANCE_HASH = 'a4ff77678d537f67161fe6408d38da9066cc62935b7a0b4f6eac2a
 
 const SESSION_KEY = 'trisori:admin-session';
 const GUARD_KEY = 'trisori:admin-guard';
-const MAX_HOURS = 8;
+const MAX_HOURS = 5; // everyone is signed out 5 hours after signing in
 const IDLE_MINUTES = 30;
-const MAX_ATTEMPTS = 5;
-const LOCK_MINUTES = 15;
+// Every account (customers and the admin): 4 wrong passwords in a row lock it for 5 minutes.
+// With the server, the server counts them (for the account, on every device); this browser's
+// count is used without it. The maintenance password follows the same rule.
+const MAX_ATTEMPTS = 4;
+const LOCK_MINUTES = 5;
 
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 const minutes = (n) => n * 60 * 1000;
@@ -41,10 +44,11 @@ const keyIsValid = (key) => typeof key === 'string' && sha256(`trisori-admin-che
 /* ---------- Too many wrong passwords ---------- */
 
 // An Error whose message can be translated, with the minutes left filled in.
-const lockedError = (until) =>
+export const lockedMessage = (mins) =>
   Object.assign(new Error('Too many attempts. Please wait {minutes} minutes and try again.'), {
-    vars: { minutes: Math.max(1, Math.ceil((until - Date.now()) / 60000)) },
+    vars: { minutes: Math.max(1, mins) },
   });
+const lockedError = (until) => lockedMessage(Math.ceil((until - Date.now()) / 60000));
 
 function guard(kind) {
   const all = read(GUARD_KEY, {}) ?? {};
@@ -63,6 +67,13 @@ function recordFailure(kind) {
   write(GUARD_KEY, { ...all, [kind]: { fails: lockedUntil ? 0 : fails, lockedUntil } });
   if (lockedUntil) throw lockedError(lockedUntil);
 }
+
+// The same lock for customers' accounts in this browser (without the server).
+export const accountGuard = {
+  check: (email) => assertNotLocked(`account:${email}`),
+  fail: (email) => recordFailure(`account:${email}`),
+  clear: (email) => clearFailures(`account:${email}`),
+};
 
 function clearFailures(kind) {
   const { all } = guard(kind);
@@ -114,27 +125,27 @@ function startAdminSession(password, profile) {
 // Checks the admin's email and password (with the lock after too many wrong ones) and signs in.
 // Used by the website's sign-in page and by /admin. Returns the account record.
 export async function signInAsAdmin(email, password) {
-  assertNotLocked('admin');
-  await failurePause('admin');
   if (ONLINE) {
+    // The server counts wrong passwords and locks the account (4 → 5 minutes).
+    await pause(400);
     let answer;
     try {
       answer = await api('/auth/login', { method: 'POST', body: { email: ADMIN_EMAIL, password } });
     } catch (err) {
-      if (err instanceof ApiError && err.status === 401) {
-        recordFailure('admin');
-        throw new Error('Incorrect email or password.', { cause: err });
-      }
+      if (err instanceof ApiError && err.status === 401) throw new Error('Incorrect email or password.', { cause: err });
       if (err instanceof ApiError && err.status === 429) {
-        throw new Error('Too many attempts. Please wait 15 minutes and try again.', { cause: err });
+        throw err.data?.minutes
+          ? lockedMessage(err.data.minutes)
+          : new Error('Too many attempts. Please wait 15 minutes and try again.', { cause: err });
       }
       throw new Error('We couldn’t reach our server. Please check your connection and try again.', { cause: err });
     }
     if (!isAdminEmail(email) || answer.role !== 'admin') throw new Error('Incorrect email or password.');
-    clearFailures('admin');
     rememberServer(answer);
     return startAdminSession(password, answer.user);
   }
+  assertNotLocked('admin');
+  await failurePause('admin');
   if (!isAdminEmail(email) || !passwordMatches(password)) {
     recordFailure('admin');
     throw new Error('Incorrect email or password.');

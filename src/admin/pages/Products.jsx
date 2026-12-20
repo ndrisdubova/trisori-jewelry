@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import { CATEGORIES, getCategory } from '../../data/products.js';
-import { LOW_STOCK, deleteProduct, isOnSale, isTracked, percentOff, saveProduct, useRawProducts } from '../../lib/catalog.js';
+import { LOW_STOCK, deleteProduct, isOnSale, isTracked, localize, percentOff, saveProduct, useRawProducts } from '../../lib/catalog.js';
 import { useToast } from '../../context/ToastContext.jsx';
 import MediaImg from '../../components/MediaImg.jsx';
 import { Dialog, Empty, PageHead, Toggle } from '../ui.jsx';
@@ -11,7 +11,9 @@ import { money } from '../format.js';
 const DEFAULT_PERSONALIZE = { style: 'nameplate', wear: 'necklace', maxLength: 30, sample: 'Sofia' };
 
 export default function Products() {
-  const products = useRawProducts();
+  // Names and materials as customers see them (in Albanian).
+  const raw = useRawProducts();
+  const products = useMemo(() => raw.map((p) => localize(p, 'sq')), [raw]);
   const { showToast } = useToast();
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('');

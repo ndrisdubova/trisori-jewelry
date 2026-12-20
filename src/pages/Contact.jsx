@@ -119,7 +119,7 @@ export default function Contact() {
                     <AlertCircle size={20} />
                     <div>
                       <strong>{t('Your message wasn’t sent.')}</strong> {sendError} {t('You can also reach us at')}{' '}
-                      <a className="link-inline" href={`tel:${SITE.phone.replace(/[^\d+]/g, '')}`}>
+                      <a className="link-inline" href={`tel:${SITE.phoneLink}`}>
                         {SITE.phone}
                       </a>{' '}
                       {t('or')}{' '}
@@ -223,7 +223,7 @@ export default function Contact() {
                 </li>
                 <li>
                   <Phone size={20} strokeWidth={1.6} />
-                  <a href={`tel:${SITE.phone.replace(/[^\d+]/g, '')}`}>{SITE.phone}</a>
+                  <a href={`tel:${SITE.phoneLink}`}>{SITE.phone}</a>
                 </li>
                 <li>
                   <Mail size={20} strokeWidth={1.6} />

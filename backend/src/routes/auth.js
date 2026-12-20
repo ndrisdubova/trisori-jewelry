@@ -18,17 +18,19 @@ import {
 } from '../auth/admin.js';
 import { hashPassword, verifyPassword } from '../auth/password.js';
 import { User } from '../models/User.js';
+import { MAX_FAILS, clearFails, lockedFor, recordFail } from '../models/LoginGuard.js';
 
 const router = Router();
 
-// Wrong passwords: 10 per 15 minutes per visitor. Successful sign-ins don't count.
+// Per account: 4 wrong passwords in a row lock it for 5 minutes (models/LoginGuard.js).
+// Per visitor, as well: at most 30 wrong passwords per 15 minutes, whichever accounts they try.
 const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  limit: 10,
+  limit: 30,
   skipSuccessfulRequests: true,
   standardHeaders: 'draft-8',
   legacyHeaders: false,
-  message: { error: 'Too many attempts. Please wait 15 minutes and try again.', reason: 'locked' },
+  message: { error: 'Too many attempts. Please wait 15 minutes and try again.', reason: 'too_many' },
 });
 const signupLimiter = rateLimit({
   windowMs: 60 * 60 * 1000,
@@ -70,6 +72,15 @@ function legacyMatches(user, password) {
   return actual.length === expected.length && timingSafeEqual(actual, expected);
 }
 
+export function locked(res, minutes) {
+  return res.status(429).json({
+    error: `Too many wrong passwords. Please wait ${minutes} minutes and try again.`,
+    reason: 'locked',
+    minutes,
+    maxFails: MAX_FAILS,
+  });
+}
+
 router.post('/signup', signupLimiter, async (req, res) => {
   const parsed = signupSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: 'Please check your details.', fields: z.flattenError(parsed.error).fieldErrors });
@@ -90,11 +101,20 @@ router.post('/login', loginLimiter, async (req, res) => {
   const parsed = loginSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: 'Please enter your email and password.' });
   const { email: address, password } = parsed.data;
-  const wrong = () => res.status(401).json({ error: 'Incorrect email or password.', reason: 'wrong' });
+
+  const minutes = await lockedFor(address);
+  if (minutes) return locked(res, minutes);
+  // Unknown emails count too, so trying doesn't reveal which emails have accounts.
+  const wrong = async () => {
+    const nowLocked = await recordFail(address);
+    if (nowLocked) return locked(res, nowLocked);
+    return res.status(401).json({ error: 'Incorrect email or password.', reason: 'wrong' });
+  };
 
   if (isAdminEmail(address)) {
     if (!adminConfigured()) return res.status(503).json({ error: 'The admin password is not set up on the server.' });
     if (!(await passwordMatches(password))) return wrong();
+    await clearFails(address);
     const profile = await adminProfile();
     return res.json({ ...issueToken(), user: profile.toPublic(), role: 'admin' });
   }
@@ -111,6 +131,7 @@ router.post('/login', loginLimiter, async (req, res) => {
   } else {
     return wrong();
   }
+  await clearFails(address);
   res.json({ ...issueCustomerToken(user.email), user: user.toPublic(), role: 'customer' });
 });
 

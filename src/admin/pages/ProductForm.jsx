@@ -23,9 +23,6 @@ const EMPTY = {
   video: '',
   description: '',
   personalize: null,
-  name_sq: '',
-  material_sq: '',
-  description_sq: '',
 };
 // The discounted price for a percentage: whole euros when the price is whole, otherwise cents.
 function discounted(price, pct) {
@@ -50,7 +47,7 @@ function validate(f) {
   }
   if (String(f.stock).trim() !== '' && !(Number.isInteger(Number(f.stock)) && Number(f.stock) >= 0))
     e.stock = 'Enter a whole number, 0 or more, or leave it empty.';
-  if (!f.material.trim()) e.material = 'Enter the material, e.g. 14k Yellow Gold.';
+  if (!f.material.trim()) e.material = 'Enter the material, e.g. Ar i verdhë 14k.';
   if (!f.photos.length) e.photos = 'Add at least 1 photo: upload one or paste a link.';
   if (!f.description.trim()) e.description = 'Write a short description.';
   if (f.personalize) {
@@ -85,9 +82,10 @@ export default function ProductForm() {
           discountPct: isOnSale(existing) ? percentOff(existing) : '',
           stock: existing.stock ?? '',
           personalize: existing.personalize ?? null,
-          name_sq: existing.name_sq ?? SEED_SQ[existing.id]?.name ?? '',
-          material_sq: existing.material_sq ?? SEED_SQ[existing.id]?.material ?? '',
-          description_sq: existing.description_sq ?? SEED_SQ[existing.id]?.description ?? '',
+          // The website is in Albanian: the form shows (and saves) the Albanian text.
+          name: existing.name_sq || SEED_SQ[existing.id]?.name || existing.name,
+          material: existing.material_sq || SEED_SQ[existing.id]?.material || existing.material || '',
+          description: existing.description_sq || SEED_SQ[existing.id]?.description || existing.description || '',
           photos: [existing.image, ...(existing.gallery ?? [])].filter(Boolean),
           video: existing.video ?? '',
         }
@@ -167,20 +165,22 @@ export default function ProductForm() {
     }
     const product = {
       ...(existing ?? {}),
+      // The text is in Albanian. It is saved in both fields, so the website shows it whatever the
+      // piece had before (the original pieces kept their Albanian in name_sq…).
       name: form.name.trim(),
+      name_sq: form.name.trim(),
       category: form.category,
       ...pricing(form),
       stock: String(form.stock).trim() === '' ? undefined : Number(form.stock),
       material: form.material.trim(),
+      material_sq: form.material.trim(),
       metal: form.metal,
       tag: form.tag || undefined,
       image: form.photos[0],
       gallery: form.photos.length > 1 ? form.photos.slice(1) : undefined,
       video: form.video || undefined,
       description: form.description.trim(),
-      name_sq: form.name_sq.trim() || undefined,
-      material_sq: form.material_sq.trim() || undefined,
-      description_sq: form.description_sq.trim() || undefined,
+      description_sq: form.description.trim(),
       personalize: form.personalize
         ? {
             style: form.personalize.style,
@@ -213,8 +213,8 @@ export default function ProductForm() {
       <form className="a-form" onSubmit={submit} noValidate>
         <div className="a-card a-form__main">
           <div className="a-form__grid">
-            <Field label="Name" error={errors.name} wide>
-              <input name="name" value={form.name} onChange={set('name')} />
+            <Field label="Name" error={errors.name} hint="In Albanian, as customers see it." wide>
+              <input name="name" value={form.name} onChange={set('name')} placeholder="p.sh. Gjerdan me emër prej ari" />
             </Field>
             <Field label="Category">
               <select name="category" value={form.category} onChange={set('category')}>
@@ -273,7 +273,7 @@ export default function ProductForm() {
               <input name="stock" type="number" min="0" step="1" inputMode="numeric" value={form.stock} onChange={set('stock')} placeholder="Not counted" />
             </Field>
             <Field label="Material" error={errors.material}>
-              <input name="material" value={form.material} onChange={set('material')} placeholder="14k Yellow Gold" />
+              <input name="material" value={form.material} onChange={set('material')} placeholder="p.sh. Ar i verdhë 14k" />
             </Field>
             <Field label="Metal">
               <select name="metal" value={form.metal} onChange={set('metal')}>
@@ -288,27 +288,9 @@ export default function ProductForm() {
                 <option value="Bestseller">Bestseller</option>
               </select>
             </Field>
-            <Field label="Description" error={errors.description} wide>
+            <Field label="Description" error={errors.description} hint="In Albanian." wide>
               <textarea name="description" rows={4} value={form.description} onChange={set('description')} />
             </Field>
-          </div>
-
-          <div className="a-section">
-            <div>
-              <h2 className="a-card__title">Albanian (Shqip)</h2>
-              <p className="a-muted a-small">Shown when a visitor picks SQ. Leave empty to show the English.</p>
-            </div>
-            <div className="a-form__grid">
-              <Field label="Name in Albanian" wide>
-                <input name="name_sq" value={form.name_sq} onChange={set('name_sq')} placeholder={form.name || 'p.sh. Gjerdan me emër prej ari'} />
-              </Field>
-              <Field label="Material in Albanian" wide>
-                <input name="material_sq" value={form.material_sq} onChange={set('material_sq')} placeholder="p.sh. Ar i verdhë 14k" />
-              </Field>
-              <Field label="Description in Albanian" wide>
-                <textarea name="description_sq" rows={3} value={form.description_sq} onChange={set('description_sq')} />
-              </Field>
-            </div>
           </div>
 
           <div className="a-section">

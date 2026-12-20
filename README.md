@@ -2,6 +2,7 @@
 
 A fully responsive online store for Trisori Jewelry (gold and silver jewelry), built with React and Vite.
 
+- In Albanian
 - Browse: Home, Collections (filters and sorting), piece pages, About, Contact
 - Shop: Add to Bag (with a fly-to-bag animation), Buy Now, bag, checkout with **cash on delivery only** and promo codes
 - Account: sign up / sign in, edit name and profile photo, sign out
@@ -42,8 +43,9 @@ Admin protection (front-end stage, see `src/admin/auth.js`):
 
 - only fingerprints (SHA-256) of the admin and maintenance passwords are in the code;
 - an admin session holds a key derived from the password, so it can't be made up by hand;
-- 5 wrong passwords lock the admin sign-in (and the maintenance password) for 15 minutes;
-- admin sessions end after 30 minutes without activity and after 8 hours at most;
+- **every account** (customers and the admin): 4 wrong passwords in a row lock its sign-in for 5 minutes
+  (with the server, counted per account on every device; the maintenance password follows the same rule);
+- **everyone is signed out 5 hours after signing in**; the admin also after 30 minutes without activity;
 - the admin email can't be registered by anyone else, and the sign-in page only returns to pages on this site.
 
 These checks run in the visitor's browser, so they stop ordinary visitors but not a determined attacker
@@ -86,15 +88,15 @@ server), and the modules on top: `catalog.js`, `media.js`, `messages.js`, `newsl
 `src/context/AuthContext.jsx`, `src/context/StoreContext.jsx`, `src/admin/data.js`,
 `src/admin/copyToDatabase.js`.
 
-## Languages
+## Language
 
-The website is in **English** (default) and **Albanian**. Visitors switch with **EN | SQ** in the header (or the
-phone menu); the choice is remembered. The admin is always in English.
+The website is in **Albanian** only (no language switch). The admin is in English.
 
 - Text is written in English in the code and wrapped in `t('…')`; the Albanian for each sentence is in
-  `src/i18n/sq.js`. A sentence missing there simply shows in English.
-- Albanian product names, materials and descriptions: for the original pieces in `src/i18n/products.sq.js`;
-  for any piece, in the admin product form under **Albanian (Shqip)**.
+  `src/i18n/sq.js`. Add every new sentence there, or it would show in English.
+- Product names, materials and descriptions are written in Albanian in the admin product form. The
+  original pieces have theirs in `src/i18n/products.sq.js`.
+- Emails to customers (coupons) are in Albanian; emails to the store owner too.
 
 ## Pages
 

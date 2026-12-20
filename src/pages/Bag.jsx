@@ -106,7 +106,7 @@ export default function Bag() {
             </ul>
 
             <aside className="summary">
-              <h2 className="summary__title">Summary</h2>
+              <h2 className="summary__title">{t('Summary')}</h2>
               <div className="summary__row">
                 <span>{t('Subtotal')}</span>
                 <span>{formatPrice(subtotal)}</span>

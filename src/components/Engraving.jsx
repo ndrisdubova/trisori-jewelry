@@ -8,7 +8,7 @@ export default function Engraving({ value, className = '' }) {
   const font = getFont(value.font);
   return (
     <span className={`engraving ${className}`}>
-      <span className="engraving__text" style={fontStyle(value.font)}>
+      <span className="engraving__text" style={fontStyle(value.font)} translate="no">
         “{value.text}”
       </span>
       {font ? <span className="engraving__font">{t('{font} font', { font: t(font.label) })}</span> : null}

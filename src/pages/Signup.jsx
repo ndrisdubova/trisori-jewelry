@@ -60,7 +60,7 @@ export default function Signup() {
         {field(
           'name',
           'Full name',
-          <input name="name" autoComplete="name" value={form.name} onChange={set('name')} placeholder="Jane Appleseed" />
+          <input name="name" autoComplete="name" value={form.name} onChange={set('name')} placeholder={t('Jane Appleseed')} />
         )}
         {field(
           'email',
@@ -71,7 +71,7 @@ export default function Signup() {
             autoComplete="email"
             value={form.email}
             onChange={set('email')}
-            placeholder="you@example.com"
+            placeholder={t('you@example.com')}
           />
         )}
         {field(

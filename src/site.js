@@ -1,14 +1,12 @@
 // Store details shown across the website.
-// ⚠️ Replace these placeholders with Trisori's real contact details before publishing.
 export const SITE = {
   name: 'Trisori Jewelry',
   tagline: 'Fine jewelry, beautifully simple.',
-  email: 'hello@example.com',
-  phone: '+1 (555) 010-0000',
-  address: ['123 Example Street', 'Your City'],
-  hours: [
-    { days: 'Monday – Friday', time: '10:00 – 19:00' },
-    { days: 'Saturday', time: '10:00 – 18:00' },
-    { days: 'Sunday', time: 'Closed' },
-  ],
+  email: 'jewelry.trisori@gmail.com',
+  phone: '+383 049 464 800', // as shown on the website
+  phoneLink: '+38349464800', // for tap-to-call: no 0 after +383, or calls from abroad don't connect
+  // Two shops, one per line.
+  address: ['ETC – Qendra Tregtare, Gjilan', 'SuperViva, Gjilan 6000, Kosovë'],
+  // Open every day.
+  hours: [{ days: 'Monday – Sunday', time: '10:00 – 19:00' }],
 };

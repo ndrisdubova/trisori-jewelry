@@ -268,6 +268,17 @@ export default {
   'We couldn’t check this code. Please try again.': 'Nuk e kontrolluam dot këtë kod. Ju lutemi provoni përsëri.',
   'Your code {code} will be added at checkout.': 'Kodi juaj {code} do të shtohet në arkë.',
 
+  Summary: 'Përmbledhja',
+  'Confirm password': 'Konfirmo fjalëkalimin',
+  'Jane Appleseed': 'Arta Krasniqi',
+  'you@example.com': 'emri@shembull.com',
+  'Maintenance mode is on: visitors see the “back soon” page.':
+    'Mirëmbajtja është e ndezur: vizitorët shohin faqen “Kthehemi së shpejti”.',
+
+  'Monday – Sunday': 'E hënë – E diel',
+  'Skip to content': 'Kalo te përmbajtja',
+  'Please sign in to place an order.': 'Ju lutemi hyni në llogari për të bërë një porosi.',
+
   // Answers from the server
   'Your account couldn’t be created. Please try again.': 'Llogaria juaj nuk u krijua dot. Ju lutemi provoni përsëri.',
   'Too many attempts. Please wait 15 minutes and try again.': 'Shumë përpjekje. Prisni 15 minuta dhe provoni përsëri.',

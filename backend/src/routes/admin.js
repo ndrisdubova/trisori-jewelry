@@ -1,5 +1,5 @@
 // The admin's routes:
-//   POST   /api/admin/login              password → token (8 hours)
+//   POST   /api/admin/login              password → token (5 hours)
 //   GET    /api/admin/coupons            every coupon
 //   POST   /api/admin/coupons            create (an empty code gets a random one)
 //   PATCH  /api/admin/coupons/:id        change
@@ -12,6 +12,9 @@ import mongoose from 'mongoose';
 import { z } from 'zod';
 import { adminConfigured, issueToken, passwordMatches, requireAdmin } from '../auth/admin.js';
 import { Coupon } from '../models/Coupon.js';
+import { clearFails, lockedFor, recordFail } from '../models/LoginGuard.js';
+import { env } from '../config/env.js';
+import { locked } from './auth.js';
 import { sendMail } from '../mail/mailer.js';
 import { couponGiftEmail } from '../mail/templates/couponGift.js';
 
@@ -19,10 +22,10 @@ const router = Router();
 
 /* ---------- Sign-in ---------- */
 
-// 5 wrong passwords per 15 minutes, like the website's own lock.
+// The admin account locks like any other (4 wrong passwords → 5 minutes); this is a backstop per visitor.
 const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  limit: 5,
+  limit: 30,
   skipSuccessfulRequests: true,
   standardHeaders: 'draft-8',
   legacyHeaders: false,
@@ -34,9 +37,14 @@ router.post('/login', loginLimiter, async (req, res) => {
     return res.status(503).json({ error: 'The admin password is not set up on the server (ADMIN_PASSWORD_HASH).' });
   }
   const password = typeof req.body?.password === 'string' ? req.body.password : '';
+  const minutes = await lockedFor(env.adminEmail);
+  if (minutes) return locked(res, minutes);
   if (!password || password.length > 200 || !(await passwordMatches(password))) {
+    const nowLocked = await recordFail(env.adminEmail);
+    if (nowLocked) return locked(res, nowLocked);
     return res.status(401).json({ error: 'That password isn’t right.' });
   }
+  await clearFails(env.adminEmail);
   res.json(issueToken());
 });
 

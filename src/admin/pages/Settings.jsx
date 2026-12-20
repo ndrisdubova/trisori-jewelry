@@ -75,7 +75,7 @@ export default function Settings() {
       <section className="a-card a-setting">
         <div>
           <h2 className="a-card__title">Account</h2>
-          <p className="a-muted a-small">You stay signed in on this device for 12 hours.</p>
+          <p className="a-muted a-small">You’re signed out after 30 minutes without activity, and 5 hours after signing in. 4 wrong passwords lock the sign-in for 5 minutes.</p>
         </div>
         <button type="button" className="a-btn" onClick={adminSignOut}>
           <LogOut size={16} /> Sign out

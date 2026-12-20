@@ -85,7 +85,7 @@ function Personalizer({ product, text, setText, fontId, setFontId, error, inputR
                 onChange={() => setFontId(f.id)}
                 className="visually-hidden"
               />
-              <span className="font-option__sample" style={{ ...fontStyle(f.id), fontSize: sampleSize }}>
+              <span className="font-option__sample" style={{ ...fontStyle(f.id), fontSize: sampleSize }} translate="no">
                 {shown}
               </span>
               <span className="font-option__name">{t(f.label)}</span>

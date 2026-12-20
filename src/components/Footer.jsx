@@ -50,7 +50,7 @@ export default function Footer() {
               {SITE.address.map((line) => (
                 <span key={line}>{t(line)}</span>
               ))}
-              <a href={`tel:${SITE.phone.replace(/[^\d+]/g, '')}`}>{SITE.phone}</a>
+              <a href={`tel:${SITE.phoneLink}`}>{SITE.phone}</a>
               <a href={`mailto:${SITE.email}`}>{SITE.email}</a>
             </address>
           </div>

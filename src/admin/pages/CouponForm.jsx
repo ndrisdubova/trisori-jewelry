@@ -283,34 +283,14 @@ function Form({ existing, replace }) {
               <div className="a-section__head">
                 <div>
                   <h2 className="a-card__title">Email it to them now</h2>
-                  <p className="a-muted a-small">Each customer gets the code and a “Shop now” button that adds it at checkout.</p>
+                  <p className="a-muted a-small">Each customer gets an email in Albanian with the code and a “Shop now” button that adds it at checkout.</p>
                 </div>
                 <Toggle checked={form.emailNow} onChange={(v) => change('emailNow', v)} label="Email it now" />
               </div>
               {form.emailNow ? (
                 <div className="a-form__grid">
-                  <div className="a-field">
-                    <span className="a-field__label">Language</span>
-                    <div className="a-segment" role="radiogroup" aria-label="Language of the email">
-                      {[
-                        ['sq', 'Albanian'],
-                        ['en', 'English'],
-                      ].map(([value, label]) => (
-                        <button
-                          key={value}
-                          type="button"
-                          role="radio"
-                          aria-checked={form.lang === value}
-                          className={`a-segment__opt ${form.lang === value ? 'is-active' : ''}`}
-                          onClick={() => change('lang', value)}
-                        >
-                          {label}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                  <Field label="Your message (optional)" wide hint="Shown above the code. Empty: a short greeting.">
-                    <textarea rows={3} maxLength={1000} value={form.message} onChange={set('message')} placeholder="e.g. Happy birthday, Ana!" />
+                  <Field label="Your message (optional)" wide hint="Write it in Albanian. Shown above the code. Empty: a short greeting.">
+                    <textarea rows={3} maxLength={1000} value={form.message} onChange={set('message')} placeholder="p.sh. Gëzuar ditëlindjen, Ana!" />
                   </Field>
                 </div>
               ) : null}

@@ -6,7 +6,14 @@ import { sha256 } from '../lib/sha256.js';
 import { EMAIL_RE } from '../lib/format.js';
 import { ONLINE, subscribe, write } from '../lib/db.js';
 import { ApiError, api, customerToken, forgetCustomerToken, saveCustomerToken } from '../lib/api.js';
-import { clearStaleAdminSession, endAdminSession, isAdminEmail, signInAsAdmin } from '../admin/auth.js';
+import {
+  accountGuard,
+  clearStaleAdminSession,
+  endAdminSession,
+  isAdminEmail,
+  lockedMessage,
+  signInAsAdmin,
+} from '../admin/auth.js';
 import { adminApi, serverToken } from '../admin/server.js';
 
 // Accounts. With the server they are in the database: the server checks passwords and gives a
@@ -14,6 +21,21 @@ import { adminApi, serverToken } from '../admin/server.js';
 const AuthContext = createContext(null);
 
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// Customers are signed out 5 hours after signing in (the admin too, see admin/auth.js). With the
+// server, its token also stops working then.
+const SESSION_HOURS = 5;
+const SINCE_KEY = 'trisori:session-since';
+const startClock = () => save(SINCE_KEY, Date.now());
+
+function endCustomerSession() {
+  remove(KEYS.session);
+  remove(SINCE_KEY);
+  if (ONLINE) {
+    forgetCustomerToken();
+    remove(KEYS.me);
+  }
+}
 const hash = (salt, password) => sha256(`${salt}:${password}`);
 const newSalt = () =>
   Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
@@ -29,6 +51,14 @@ function restoreSession() {
   clearStaleAdminSession();
   const email = load(KEYS.session, null);
   if (!email) return null;
+  if (!isAdminEmail(email)) {
+    const since = load(SINCE_KEY, null);
+    if (since === null) startClock(); // signed in before this rule: their 5 hours start now
+    else if (Date.now() - since > SESSION_HOURS * 3600_000) {
+      endCustomerSession();
+      return null;
+    }
+  }
   if (ONLINE) {
     const me = load(KEYS.me, null);
     // A customer needs their token; the admin's session is checked by clearStaleAdminSession.
@@ -42,7 +72,12 @@ function restoreSession() {
 // The server's answer to a failed sign-in or sign-up, as a message the website can translate.
 function serverError(err, fallback) {
   if (!(err instanceof ApiError)) return new Error('We couldn’t reach our server. Please check your connection and try again.');
-  if (err.status === 429) return new Error('Too many attempts. Please wait 15 minutes and try again.');
+  // 4 wrong passwords lock the account for 5 minutes (the server says how many are left).
+  if (err.status === 429) {
+    return err.data?.minutes
+      ? lockedMessage(err.data.minutes)
+      : new Error('Too many attempts. Please wait 15 minutes and try again.'); // too many from this visitor
+  }
   if (err.data?.reason === 'exists') return new Error('An account with this email already exists.');
   if (err.data?.reason === 'wrong') return new Error('Incorrect email or password.');
   return new Error(fallback);
@@ -53,10 +88,20 @@ function startCustomerSession(answer) {
   saveCustomerToken(answer);
   write(KEYS.me, answer.user);
   save(KEYS.session, answer.user.email);
+  startClock();
 }
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(restoreSession);
+
+  // Signed in for 5 hours: check every half minute, so an open page signs out on time too.
+  useEffect(() => {
+    if (!user) return undefined;
+    const timer = setInterval(() => {
+      if (!restoreSession()) setUser(null);
+    }, 30_000);
+    return () => clearInterval(timer);
+  }, [user]);
 
   // The admin can sign in or out from /admin too: follow those changes here.
   useEffect(
@@ -129,6 +174,7 @@ export function AuthProvider({ children }) {
       save(KEYS.users, { ...users, [cleanEmail]: record });
       endAdminSession();
       save(KEYS.session, cleanEmail);
+      startClock();
     }
     mergeGuestCartInto(cleanEmail);
     setSignedOutOn(null);
@@ -157,13 +203,17 @@ export function AuthProvider({ children }) {
       startCustomerSession(answer);
       record = answer.user;
     } else {
+      accountGuard.check(cleanEmail); // 4 wrong passwords lock the account for 5 minutes
       await pause(500);
       record = load(KEYS.users, {})[cleanEmail];
       if (!record || hash(record.salt, password) !== record.hash) {
+        accountGuard.fail(cleanEmail); // throws once the account is locked
         throw new Error('Incorrect email or password.');
       }
+      accountGuard.clear(cleanEmail);
       endAdminSession(); // a customer is signing in: no admin rights on this device
       save(KEYS.session, cleanEmail);
+      startClock();
     }
     mergeGuestCartInto(cleanEmail);
     setSignedOutOn(null);
@@ -172,11 +222,7 @@ export function AuthProvider({ children }) {
 
   const signOut = useCallback(() => {
     endAdminSession();
-    remove(KEYS.session);
-    if (ONLINE) {
-      forgetCustomerToken();
-      remove(KEYS.me);
-    }
+    endCustomerSession();
     setSignedOutOn(pathname);
     setUser(null);
   }, [pathname]);

@@ -1,12 +1,13 @@
-// Sign-in tokens for the admin and for customers, and the middleware that checks them.
+// Sign-in tokens for the admin and for customers (valid 5 hours), and the middleware that checks them.
 // A token is "<payload>.<signature>": the payload says who it is (email, role) and until when;
 // the signature (HMAC with ADMIN_TOKEN_SECRET) means it can't be made up or changed.
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { env } from '../config/env.js';
 import { verifyPassword } from './password.js';
 
-const ADMIN_HOURS = 8;
-const CUSTOMER_DAYS = 30;
+// Everyone is signed out 5 hours after signing in (the admin also after 30 minutes without
+// activity, which the website checks).
+const SESSION_HOURS = 5;
 
 export const passwordMatches = (password) => verifyPassword(password, env.adminPasswordHash);
 
@@ -28,8 +29,8 @@ function makeToken(claims, ms) {
   return { token: `${payload}.${sign(payload)}`, expiresAt };
 }
 
-export const issueToken = () => makeToken({ sub: 'admin', role: 'admin', email: env.adminEmail }, ADMIN_HOURS * 3600_000);
-export const issueCustomerToken = (email) => makeToken({ sub: email, role: 'customer', email }, CUSTOMER_DAYS * 86400_000);
+export const issueToken = () => makeToken({ sub: 'admin', role: 'admin', email: env.adminEmail }, SESSION_HOURS * 3600_000);
+export const issueCustomerToken = (email) => makeToken({ sub: email, role: 'customer', email }, SESSION_HOURS * 3600_000);
 
 // The token's claims, or null if it is missing, changed or expired.
 export function readToken(token) {

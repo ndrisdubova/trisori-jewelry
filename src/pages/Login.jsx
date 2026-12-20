@@ -45,7 +45,7 @@ export default function Login() {
             autoComplete="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            placeholder="you@example.com"
+            placeholder={t('you@example.com')}
           />
         </label>
         <label className="field">

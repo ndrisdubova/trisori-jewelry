@@ -253,7 +253,7 @@ export function SendDialog({ coupon, onClose, onSent }) {
   const id = useId();
   const personal = coupon.customers.length > 0;
   const [picked, setPicked] = useState(() => (personal ? coupon.customers : []));
-  const [lang, setLang] = useState('sq');
+  const lang = 'sq'; // customers get the email in Albanian
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -295,7 +295,7 @@ export function SendDialog({ coupon, onClose, onSent }) {
           Email {coupon.code}
         </h2>
         <p className="a-dialog__text">
-          {describe(coupon)}. Each customer gets their own email with the code and a “Shop now” button that adds it at checkout.
+          {describe(coupon)}. Each customer gets their own email, in Albanian, with the code and a “Shop now” button that adds it at checkout.
         </p>
 
         {personal ? (
@@ -321,28 +321,7 @@ export function SendDialog({ coupon, onClose, onSent }) {
           </div>
         )}
 
-        <div className="a-field">
-          <span className="a-field__label">Language of the email</span>
-          <div className="a-segment" role="radiogroup" aria-label="Language of the email">
-            {[
-              ['sq', 'Albanian'],
-              ['en', 'English'],
-            ].map(([value, label]) => (
-              <button
-                key={value}
-                type="button"
-                role="radio"
-                aria-checked={lang === value}
-                className={`a-segment__opt ${lang === value ? 'is-active' : ''}`}
-                onClick={() => setLang(value)}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <Field label="Your message (optional)" hint="Shown above the code, e.g. “Happy birthday, Ana!”. Empty: a short greeting.">
+        <Field label="Your message (optional)" hint="Write it in Albanian, e.g. “Gëzuar ditëlindjen, Ana!”. Shown above the code. Empty: a short greeting.">
           <textarea rows={3} maxLength={1000} value={message} onChange={(e) => setMessage(e.target.value)} />
         </Field>
 

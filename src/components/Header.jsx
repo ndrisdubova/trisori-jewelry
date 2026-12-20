@@ -8,7 +8,6 @@ import { useStore } from '../context/StoreContext.jsx';
 import { CATEGORIES, IMAGES } from '../data/products.js';
 import { useProducts } from '../lib/catalog.js';
 import { useI18n } from '../i18n/index.jsx';
-import LanguageSwitch from './LanguageSwitch.jsx';
 import { useIsAdmin } from '../admin/auth.js';
 
 /* ----------------------------------------------------------------
@@ -307,7 +306,6 @@ export default function Header() {
           </nav>
 
           <div className="header__icons">
-            <LanguageSwitch className="lang-switch--header" />
             <Link
               to={user ? '/account' : '/login'}
               className={`icon-link account-link ${isAdmin ? 'is-admin' : ''}`}
@@ -412,7 +410,6 @@ export default function Header() {
                     <User size={18} /> {t('Sign in')}
                   </NavLink>
                 )}
-                <LanguageSwitch className="lang-switch--menu" />
               </div>
             </nav>
 
