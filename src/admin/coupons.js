@@ -2,10 +2,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { adminApi, useServerToken } from './server.js';
 import { money } from './format.js';
-import { KEYS } from '../lib/keys.js';
-import { read } from '../lib/db.js';
 import { getSubscribers } from '../lib/newsletter.js';
-import { ADMIN_EMAIL } from './auth.js';
+import { getCustomers } from './data.js';
 
 export const listCoupons = async () => (await adminApi('/admin/coupons')).coupons;
 export const createCoupon = async (data) => (await adminApi('/admin/coupons', { method: 'POST', body: data })).coupon;
@@ -59,14 +57,11 @@ export function describe(c) {
 
 export const isExpired = (c) => Boolean(c.expiresAt && c.expiresAt < Date.now());
 
-// Customers the admin may want to pick: accounts and newsletter sign-ups saved in this browser.
-// (Until accounts move to the database, the admin can also type any email.)
+// Customers the admin may want to pick: customer accounts and newsletter sign-ups.
+// (The admin can also type any email.)
 export function knownCustomers() {
   const people = new Map();
-  for (const u of Object.values(read(KEYS.users, {}) ?? {})) {
-    const email = u?.email?.toLowerCase();
-    if (email && email !== ADMIN_EMAIL) people.set(email, u.name || '');
-  }
+  for (const u of getCustomers()) people.set(u.email.toLowerCase(), u.name || '');
   for (const s of getSubscribers()) {
     const email = s.email?.toLowerCase();
     if (email && !people.has(email)) people.set(email, '');

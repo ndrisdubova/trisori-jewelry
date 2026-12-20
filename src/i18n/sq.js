@@ -268,6 +268,14 @@ export default {
   'We couldn’t check this code. Please try again.': 'Nuk e kontrolluam dot këtë kod. Ju lutemi provoni përsëri.',
   'Your code {code} will be added at checkout.': 'Kodi juaj {code} do të shtohet në arkë.',
 
+  // Answers from the server
+  'Your account couldn’t be created. Please try again.': 'Llogaria juaj nuk u krijua dot. Ju lutemi provoni përsëri.',
+  'Too many attempts. Please wait 15 minutes and try again.': 'Shumë përpjekje. Prisni 15 minuta dhe provoni përsëri.',
+  'A piece in your order is no longer available.': 'Një stoli në porosinë tuaj nuk është më e disponueshme.',
+  'We couldn’t place your order. Please check your connection and try again.':
+    'Nuk e dërguam dot porosinë tuaj. Kontrolloni lidhjen dhe provoni përsëri.',
+  'Something went wrong. Please try again.': 'Diçka shkoi keq. Ju lutemi provoni përsëri.',
+
   // Discounted pieces
   Now: 'Tani',
   Was: 'Më parë',

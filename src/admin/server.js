@@ -13,6 +13,8 @@ const current = (saved) => (saved && saved.expiresAt > Date.now() ? saved.token 
 export const serverToken = () => current(read(TOKEN_KEY, null));
 export const useServerToken = () => current(useStored(TOKEN_KEY, null));
 
+export const rememberServer = ({ token, expiresAt }) => write(TOKEN_KEY, { token, expiresAt });
+
 export const forgetServer = () => {
   if (read(TOKEN_KEY, null)) write(TOKEN_KEY, undefined);
 };
@@ -25,16 +27,6 @@ export async function connectServer(password, { signal } = {}) {
   } catch (err) {
     if (err instanceof ApiError) throw err;
     throw new Error('The server can’t be reached. Is it running?', { cause: err });
-  }
-}
-
-// Same, for the sign-in page: never stops the admin from signing in to the website.
-export async function tryConnectServer(password) {
-  if (!apiAvailable) return;
-  try {
-    await connectServer(password, { signal: AbortSignal.timeout(4000) });
-  } catch {
-    // The Coupons page will ask again.
   }
 }
 

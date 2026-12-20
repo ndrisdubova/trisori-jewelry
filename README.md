@@ -66,18 +66,25 @@ long, random admin password.
 - **Settings:** light or dark admin, maintenance mode (needs the separate maintenance password),
   restore the original products
 
-### Front end first, then backend, then database
+### Where data is saved
 
-Everything is saved in the browser for now (`localStorage`), through `src/lib/db.js` and the modules
-built on it: `catalog.js` (products), `orders.js`, `messages.js`, `newsletter.js`, `settings.js` and
-`src/admin/data.js`. That means, until the backend exists:
+**With the server** (`backend/`, running locally with `npm run dev`, or online once `VITE_API_URL` is
+set): everything is saved in **MongoDB**: products (with uploaded photos and videos), orders,
+customer accounts, contact messages, newsletter sign-ups, coupons and maintenance mode. Every device
+sees the same data. The browser keeps a copy so pages open at once, and refreshes it from the server.
+Only the bag, the language choice and the admin's look (theme, sidebar) stay in each browser.
 
-- the admin only sees orders, messages and sign-ups made **in the same browser**, and its changes
-  (products, maintenance mode) only show **in that browser**;
-- the admin and maintenance passwords are checked in the browser (only their SHA-256 hashes are in
-  the code, in `src/admin/auth.js`). With the backend, move these checks to the server.
+**Without the server** (the live site until `VITE_API_URL` is set): everything is kept in each visitor's
+browser, as before.
 
-When the backend is ready, those modules are the only places that change.
+**Data saved in a browser before the database:** Admin → Settings → **Database** (and a reminder on the
+dashboard) copies it into the database: products and their uploaded photos, orders, messages, sign-ups
+and customer accounts (customers keep their passwords).
+
+Code: `src/lib/db.js` (the browser's copy; `ONLINE` and `dataKey`), `src/lib/api.js` (calls to the
+server), and the modules on top: `catalog.js`, `media.js`, `messages.js`, `newsletter.js`, `settings.js`,
+`src/context/AuthContext.jsx`, `src/context/StoreContext.jsx`, `src/admin/data.js`,
+`src/admin/copyToDatabase.js`.
 
 ## Languages
 

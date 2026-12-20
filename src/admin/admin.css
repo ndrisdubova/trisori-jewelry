@@ -1362,3 +1362,26 @@
   grid-template-columns: minmax(0, 1fr);
   max-width: 760px;
 }
+
+/* ---------- Database ---------- */
+
+.a-banner--error {
+  background: color-mix(in srgb, var(--a-danger) 12%, var(--a-surface));
+}
+.a-copy-reminder {
+  margin-bottom: 18px;
+  border-color: color-mix(in srgb, var(--a-gold) 55%, var(--a-border));
+}
+.a-copy-reminder .a-card__title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.a-copy-reminder__icon {
+  color: var(--a-gold);
+}
+.a-copy-progress {
+  margin-top: 6px;
+  color: var(--a-gold);
+  font-weight: 600;
+}

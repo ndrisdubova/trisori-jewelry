@@ -1,4 +1,5 @@
 import { load, remove, save } from './storage.js';
+import { dataKey } from './db.js';
 import { itemKey } from './personalize.js';
 
 // Storage keys. A visitor who isn't signed in has a "guest" bag.
@@ -6,8 +7,10 @@ export const KEYS = {
   users: 'trisori:users',
   session: 'trisori:session',
   cart: (owner) => `trisori:cart:${owner}`,
-  orders: (email) => `trisori:orders:${email}`,
-  address: (email) => `trisori:address:${email}`,
+  // With the server these hold a copy of the server's data (see db.js).
+  orders: (email) => dataKey(`orders:${email}`),
+  address: (email) => dataKey(`address:${email}`),
+  me: dataKey('me'), // with the server: the signed-in person's profile
 };
 
 export const GUEST = 'guest';

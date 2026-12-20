@@ -1,12 +1,16 @@
 // The product catalogue: the starting pieces until the admin changes anything, then the
 // admin's list. Read with useProducts()/getProduct(); change through the admin functions below.
+// With the server, the list is in the database: refreshCatalog() fetches it, and changes are sent
+// there. Until the list is set up in the database, the starting pieces are shown.
 import { SEED_PRODUCTS } from '../data/products.js';
 import { useMemo } from 'react';
-import { read, useStored, write } from './db.js';
+import { ONLINE, dataKey, read, useStored, write } from './db.js';
+import { api } from './api.js';
+import { adminApi } from '../admin/server.js';
 import { useI18n } from '../i18n/index.jsx';
 import SEED_SQ from '../i18n/products.sq.js';
 
-const KEY = 'trisori:catalog';
+const KEY = dataKey('catalog');
 const NONE = null;
 
 const list = (stored) => stored ?? SEED_PRODUCTS;
@@ -61,8 +65,46 @@ export const slugify = (name) =>
     .replace(/^-+|-+$/g, '')
     .slice(0, 60) || 'piece';
 
+/* With the server */
+
+export async function refreshCatalog() {
+  if (!ONLINE) return;
+  const { initialized, products } = await api('/products');
+  write(KEY, initialized ? products : null);
+}
+
+// The starting pieces with their Albanian text, as the database keeps them.
+export const startingProducts = () =>
+  SEED_PRODUCTS.map((p) => ({
+    ...p,
+    name_sq: SEED_SQ[p.id]?.name,
+    material_sq: SEED_SQ[p.id]?.material,
+    description_sq: SEED_SQ[p.id]?.description,
+  }));
+
+// Before the first change, the database gets the starting pieces, so the change applies to them.
+async function ensureInitialized() {
+  if (read(KEY, NONE) !== null) return;
+  try {
+    const { products } = await adminApi('/admin/products/init', { method: 'POST', body: { products: startingProducts() } });
+    write(KEY, products);
+  } catch (err) {
+    if (err.status !== 409) throw err; // 409: already set up (e.g. from another device)
+    await refreshCatalog();
+  }
+}
+
 // Adds a new product (no id yet) or replaces the one with the same id.
-export function saveProduct(product) {
+export async function saveProduct(product) {
+  if (ONLINE) {
+    await ensureInitialized();
+    const exists = product.id && getProducts().some((p) => p.id === product.id);
+    const { product: saved, products } = exists
+      ? await adminApi(`/admin/products/${encodeURIComponent(product.id)}`, { method: 'PUT', body: product })
+      : await adminApi('/admin/products', { method: 'POST', body: { ...product, id: undefined } });
+    write(KEY, products);
+    return saved;
+  }
   const products = getProducts();
   if (product.id && products.some((p) => p.id === product.id)) {
     write(KEY, products.map((p) => (p.id === product.id ? product : p)));
@@ -76,18 +118,30 @@ export function saveProduct(product) {
   return created;
 }
 
-export function deleteProduct(id) {
+export async function deleteProduct(id) {
+  if (ONLINE) {
+    await ensureInitialized();
+    const { products } = await adminApi(`/admin/products/${encodeURIComponent(id)}`, { method: 'DELETE' });
+    write(KEY, products);
+    return;
+  }
   write(
     KEY,
     getProducts().filter((p) => p.id !== id)
   );
 }
 
-export function restoreCatalog() {
+export async function restoreCatalog() {
+  if (ONLINE) {
+    await adminApi('/admin/products/reset', { method: 'POST' });
+    write(KEY, null);
+    return;
+  }
   write(KEY, undefined);
 }
 
 /* ---------- Stock ---------- */
+// (Without the server. With it, the server takes and returns stock with each order.)
 // A product's `stock` is how many pieces are left. Without it (empty in the admin) the piece is
 // not counted and can always be ordered. One order line holds at most MAX_PER_ORDER pieces.
 

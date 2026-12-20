@@ -193,9 +193,13 @@ export default function OrderTrack() {
       <ConfirmModal
         open={confirming}
         onClose={() => setConfirming(false)}
-        onConfirm={() => {
-          cancelOrder(order.id);
-          showToast(t('Your order has been cancelled'));
+        onConfirm={async () => {
+          try {
+            await cancelOrder(order.id);
+            showToast(t('Your order has been cancelled'));
+          } catch (err) {
+            showToast(t(err.status ? err.message : 'We couldn’t reach our server. Please check your connection and try again.'));
+          }
         }}
         title={t('Cancel this order?')}
         message={t('Your pieces will be returned to our collection. This can’t be undone.')}

@@ -1,15 +1,14 @@
 /*
- * Contact messages: emailed to the store owner (through the API, see backend) and kept for the
- * admin panel (Admin → Messages).
+ * Contact messages (Admin → Messages).
  *
- * The panel copy is still kept in this browser's data store, so for now the panel only shows
- * messages sent from the browser it is opened in. Once messages are saved in the database,
- * the panel reads them from there.
+ * With the server, a message is saved in the database and emailed to the store owner; the admin
+ * panel reads them from the database. Without it, messages are kept in this browser.
  */
-import { read, update, write } from './db.js';
-import { api, apiAvailable } from './api.js';
+import { ONLINE, dataKey, read, update, write } from './db.js';
+import { api } from './api.js';
+import { adminApi } from '../admin/server.js';
 
-const KEY = 'trisori:messages';
+const KEY = dataKey('messages');
 const NONE = [];
 
 export class MessageError extends Error {}
@@ -17,12 +16,9 @@ export class MessageError extends Error {}
 const newId = () => `m${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
 export async function sendMessage(message) {
-  const payload = { ...message, sentAt: new Date().toISOString(), page: window.location.href };
-
-  // The email comes first: if it can't be sent, the customer is told and can try again.
-  if (apiAvailable) {
+  if (ONLINE) {
     try {
-      await api('/messages', { method: 'POST', body: message });
+      await api('/messages', { method: 'POST', body: { ...message, page: window.location.href } });
     } catch (err) {
       throw new MessageError(
         err instanceof TypeError
@@ -30,15 +26,15 @@ export async function sendMessage(message) {
           : 'Something went wrong sending your message. Please try again.'
       );
     }
-  } else {
-    await new Promise((r) => setTimeout(r, 600));
+    return;
   }
 
+  await new Promise((r) => setTimeout(r, 600));
+  const payload = { ...message, sentAt: new Date().toISOString(), page: window.location.href };
   try {
     update(KEY, NONE, (list) => [{ id: newId(), read: false, ...payload }, ...list]);
   } catch {
-    // Already emailed: the panel copy failing (storage full) is not the customer's problem.
-    if (!apiAvailable) throw new MessageError('Your message couldn’t be sent. Please try again, or call or email us.');
+    throw new MessageError('Your message couldn’t be sent. Please try again, or call or email us.');
   }
 }
 
@@ -50,11 +46,37 @@ export const getMessages = () =>
 
 export const MESSAGES_KEY = KEY;
 
-const save = (list) => write(KEY, list);
+export async function refreshMessages() {
+  if (ONLINE) write(KEY, (await adminApi('/admin/messages')).messages);
+}
+
+// Changes show at once; with the server they are then saved there (and undone if that fails).
+async function change(next, send) {
+  const before = read(KEY, NONE);
+  write(KEY, next);
+  if (!ONLINE) return;
+  try {
+    await send();
+  } catch (err) {
+    write(KEY, before);
+    throw err;
+  }
+}
 
 export const markMessage = (id, isRead) =>
-  save(getMessages().map((m) => (m.id === id ? { ...m, read: isRead } : m)));
+  change(
+    getMessages().map((m) => (m.id === id ? { ...m, read: isRead } : m)),
+    () => adminApi(`/admin/messages/${id}`, { method: 'PATCH', body: { read: isRead } })
+  );
 
-export const markAllRead = () => save(getMessages().map((m) => ({ ...m, read: true })));
+export const markAllRead = () =>
+  change(
+    getMessages().map((m) => ({ ...m, read: true })),
+    () => adminApi('/admin/messages/read-all', { method: 'POST' })
+  );
 
-export const deleteMessage = (id) => save(getMessages().filter((m) => m.id !== id));
+export const deleteMessage = (id) =>
+  change(
+    getMessages().filter((m) => m.id !== id),
+    () => adminApi(`/admin/messages/${id}`, { method: 'DELETE' })
+  );

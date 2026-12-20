@@ -121,6 +121,8 @@ router.post('/coupons', async (req, res) => {
   if (!data.code) {
     do data.code = randomCode();
     while (await Coupon.exists({ code: data.code }));
+  } else if (await Coupon.exists({ code: data.code })) {
+    return duplicate(res);
   }
   try {
     const coupon = await Coupon.create(data);
@@ -138,6 +140,7 @@ router.patch('/coupons/:id', async (req, res) => {
   if (!parsed.success) return invalid(res, parsed.error);
   const changes = { ...parsed.data };
   if (changes.code === '') delete changes.code; // keep the current code
+  if (changes.code && changes.code !== coupon.code && (await Coupon.exists({ code: changes.code }))) return duplicate(res);
   if (changes.customers) changes.customers = [...new Set(changes.customers)];
   // A percentage check needs the final type and value together.
   const next = { type: changes.type ?? coupon.type, value: changes.value ?? coupon.value };

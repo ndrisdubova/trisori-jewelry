@@ -157,9 +157,13 @@ export default function Orders() {
     );
   }, [orders, filter, query]);
 
-  const changeStatus = (order, status) => {
-    setOrderStatus(order.customer.email, order.id, status);
-    showToast(`Order #${order.id}: ${STATUS_LABELS[status]}`);
+  const changeStatus = async (order, status) => {
+    try {
+      await setOrderStatus(order.customer.email, order.id, status);
+      showToast(`Order #${order.id}: ${STATUS_LABELS[status]}`);
+    } catch (err) {
+      showToast(`Couldn’t change order #${order.id}: ${err.message}`);
+    }
   };
 
   const openOrder = (id) => setParams(id ? { open: id } : {}, { replace: true });

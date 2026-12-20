@@ -5,6 +5,7 @@ import { isCustomCatalog, restoreCatalog } from '../../lib/catalog.js';
 import { useToast } from '../../context/ToastContext.jsx';
 import { adminSignOut, verifyMaintenancePassword } from '../auth.js';
 import { Dialog, PageHead, Toggle } from '../ui.jsx';
+import CopyToDatabase from '../CopyToDatabase.jsx';
 
 export default function Settings() {
   const { adminTheme, maintenance } = useSettings();
@@ -69,6 +70,8 @@ export default function Settings() {
         </button>
       </section>
 
+      <CopyToDatabase />
+
       <section className="a-card a-setting">
         <div>
           <h2 className="a-card__title">Account</h2>
@@ -91,7 +94,7 @@ export default function Settings() {
             } catch (err) {
               throw new Error(err.message.replace(/\{(\w+)\}/g, (m, k) => err.vars?.[k] ?? m), { cause: err });
             }
-            updateSettings({ maintenance: !maintenance });
+            await updateSettings({ maintenance: !maintenance }); // an error stays in the dialog
             showToast(maintenance ? 'Maintenance mode is off' : 'Maintenance mode is on');
           }}
           onClose={() => setDialog(null)}
@@ -104,8 +107,8 @@ export default function Settings() {
           text="Every product you added, edited or deleted goes back to how it was. Orders aren’t affected."
           confirmLabel="Restore"
           danger
-          onConfirm={() => {
-            restoreCatalog();
+          onConfirm={async () => {
+            await restoreCatalog();
             showToast('Original products restored');
           }}
           onClose={() => setDialog(null)}

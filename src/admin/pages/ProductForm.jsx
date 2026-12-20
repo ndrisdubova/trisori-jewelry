@@ -94,6 +94,7 @@ export default function ProductForm() {
       : EMPTY
   );
   const [errors, setErrors] = useState({});
+  const [saving, setSaving] = useState(false);
 
   if (id && !existing) {
     return (
@@ -155,8 +156,9 @@ export default function ProductForm() {
     clearError(key);
   };
 
-  const submit = (e) => {
+  const submit = async (e) => {
     e.preventDefault();
+    if (saving) return;
     const found = validate(form);
     setErrors(found);
     if (Object.keys(found).length) {
@@ -188,12 +190,14 @@ export default function ProductForm() {
           }
         : undefined,
     };
+    setSaving(true);
     try {
-      const saved = saveProduct(product);
+      const saved = await saveProduct(product);
       showToast(existing ? `${saved.name} saved` : `${saved.name} added`);
       navigate('/admin/products');
     } catch (err) {
-      setErrors({ photos: err.message });
+      setSaving(false);
+      setErrors({ form: err.message });
     }
   };
 
@@ -350,12 +354,17 @@ export default function ProductForm() {
           />
 
 
+          {errors.form ? (
+            <p className="a-card a-alert" role="alert">
+              {errors.form}
+            </p>
+          ) : null}
           <div className="a-form__actions">
             <Link to="/admin/products" className="a-btn">
               Cancel
             </Link>
-            <button type="submit" className="a-btn a-btn--primary">
-              {existing ? 'Save changes' : 'Add product'}
+            <button type="submit" className="a-btn a-btn--primary" disabled={saving}>
+              {saving ? 'Saving…' : existing ? 'Save changes' : 'Add product'}
             </button>
           </div>
         </aside>

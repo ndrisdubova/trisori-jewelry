@@ -1,7 +1,11 @@
-// Uploaded product photos and videos. Until the backend exists they are kept in the browser's
-// IndexedDB (which holds large files, unlike localStorage). Products refer to them as "media:<id>";
-// links (https://…) are used as they are. With the backend, uploads go to the server instead.
+// Uploaded product photos and videos.
+// With the server they are uploaded to the database and products refer to them as "/api/media/<id>".
+// Without it they are kept in the browser's IndexedDB (which holds large files, unlike
+// localStorage) and products refer to them as "media:<id>". Links (https://…) are used as they are.
 import { useEffect, useState } from 'react';
+import { ONLINE } from './db.js';
+import { apiUrl } from './api.js';
+import { adminApi } from '../admin/server.js';
 
 const DB_NAME = 'trisori-media';
 const STORE = 'files';
@@ -36,7 +40,10 @@ export const isMediaRef = (src) => typeof src === 'string' && src.startsWith(PRE
 
 const newId = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
 
+const isServerRef = (src) => typeof src === 'string' && src.startsWith('/api/media/');
+
 export async function saveMedia(blob) {
+  if (ONLINE) return uploadMedia(blob);
   const id = newId();
   try {
     await tx('readwrite', (s) => s.put(blob, id));
@@ -44,6 +51,21 @@ export async function saveMedia(blob) {
     throw new Error('This file couldn’t be saved in the browser. It may be too large.', { cause: e });
   }
   return PREFIX + id;
+}
+
+// Sends a file to the server; returns its "/api/media/<id>".
+export async function uploadMedia(blob) {
+  try {
+    return (await adminApi('/admin/media', { method: 'POST', raw: blob })).ref;
+  } catch (e) {
+    throw new Error(`This file couldn’t be uploaded: ${e.message}`, { cause: e });
+  }
+}
+
+// A file kept in this browser (for copying it to the database), or null.
+export function readLocalMedia(ref) {
+  if (!isMediaRef(ref)) return Promise.resolve(null);
+  return tx('readonly', (s) => s.get(ref.slice(PREFIX.length))).catch(() => null);
 }
 
 export async function deleteMedia(ref) {
@@ -77,6 +99,7 @@ export function resolveMedia(src) {
 
 // React hook: a usable URL for a link or an uploaded file ('' while an upload is loading).
 export function useMediaSrc(src) {
+  if (isServerRef(src)) src = apiUrl(src);
   const known = isMediaRef(src) ? (urls.get(src) ?? '') : (src ?? '');
   const [loaded, setLoaded] = useState({ src, url: known });
   useEffect(() => {

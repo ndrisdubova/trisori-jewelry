@@ -7,7 +7,8 @@ export default defineConfig({
   server: {
     // While developing, API calls go to the backend (backend folder, npm run dev).
     proxy: {
-      '/api': 'http://localhost:4000',
+      // API_PROXY points it elsewhere, e.g. a test server on another port.
+      '/api': process.env.API_PROXY || 'http://localhost:4000',
     },
   },
 })

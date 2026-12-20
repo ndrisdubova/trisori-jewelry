@@ -23,14 +23,14 @@ export default function Messages() {
   // from the list or the panel, and stays unread until it is opened again.
   useEffect(() => {
     const m = openId && getMessages().find((x) => x.id === openId);
-    if (m && !m.read) markMessage(openId, true);
+    if (m && !m.read) markMessage(openId, true).catch(() => {}); // the next refresh shows it again
   }, [openId]);
 
   const select = (id) => setParams(id ? { open: id } : {}, { replace: true });
 
   const toggleRead = (m) => {
-    markMessage(m.id, !m.read);
     showToast(m.read ? 'Marked as unread' : 'Marked as read');
+    markMessage(m.id, !m.read).catch((err) => showToast(`Couldn’t save: ${err.message}`));
   };
 
   return (
@@ -41,8 +41,8 @@ export default function Messages() {
           className="a-btn"
           disabled={!unread}
           onClick={() => {
-            markAllRead();
             showToast('All messages marked as read');
+            markAllRead().catch((err) => showToast(`Couldn’t save: ${err.message}`));
           }}
         >
           <CheckCheck size={16} /> Mark all as read
@@ -167,8 +167,8 @@ export default function Messages() {
           text={`From ${deleting.name}. This can’t be undone.`}
           confirmLabel="Delete"
           danger
-          onConfirm={() => {
-            deleteMessage(deleting.id);
+          onConfirm={async () => {
+            await deleteMessage(deleting.id); // an error stays in the dialog
             select(null);
             showToast('Message deleted');
           }}

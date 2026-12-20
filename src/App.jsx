@@ -23,6 +23,7 @@ import PromoFromLink from './components/PromoFromLink.jsx';
 import Maintenance from './pages/Maintenance.jsx';
 import { useSettings } from './lib/settings.js';
 import { useAdminActivity, useIsAdmin } from './admin/auth.js';
+import useServerSync from './lib/useServerSync.js';
 
 // The admin side is loaded only when someone opens /admin; nothing on the website links to it.
 const AdminApp = lazy(() => import('./admin/AdminApp.jsx'));
@@ -41,6 +42,7 @@ export default function App() {
   const { maintenance } = useSettings();
   const isAdmin = useIsAdmin();
   useAdminActivity();
+  useServerSync();
 
   if (pathname === '/admin' || pathname.startsWith('/admin/')) {
     return (

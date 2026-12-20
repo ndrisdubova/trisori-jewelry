@@ -1,16 +1,27 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { useAuth } from './AuthContext.jsx';
-import { MAX_PER_ORDER, getProduct, isTracked, maxQty, returnStock, takeStock, useProducts } from '../lib/catalog.js';
+import {
+  MAX_PER_ORDER,
+  getProduct,
+  isTracked,
+  maxQty,
+  refreshCatalog,
+  returnStock,
+  takeStock,
+  useProducts,
+} from '../lib/catalog.js';
 import { GUEST, KEYS } from '../lib/keys.js';
 import { load, save } from '../lib/storage.js';
-import { subscribe } from '../lib/db.js';
+import { ONLINE, subscribe, write } from '../lib/db.js';
+import { ApiError, api } from '../lib/api.js';
 import { computeDiscount } from '../lib/coupons.js';
 import { generateOrderId, withStatus } from '../lib/orders.js';
 import { itemKey, lineKey } from '../lib/personalize.js';
-import { notifyNewOrder } from '../lib/api.js';
+import { isAdminEmail } from '../admin/auth.js';
 
-// Bag, orders and saved address. Kept in this browser until the admin side exists;
-// `placeOrder` is the single place to connect to it later.
+// Bag, orders and saved address. The bag is kept in this browser. With the server, orders are
+// placed there (it checks prices and stock and keeps them in the database) and this browser
+// keeps a copy; without it, orders are kept in this browser.
 const StoreContext = createContext(null);
 
 // The most bag line `key` can hold: for a counted piece, what's left after the bag's other
@@ -46,9 +57,22 @@ export function StoreProvider({ children }) {
         const key = e.detail ?? e.key;
         if (key === KEYS.orders(owner)) setState((s) => ({ ...s, orders: load(KEYS.orders(s.owner), []) }));
         if (key === KEYS.cart(owner)) setState((s) => ({ ...s, cart: load(KEYS.cart(s.owner), []) }));
+        if (key === KEYS.address(owner)) setState((s) => ({ ...s, address: load(KEYS.address(s.owner), null) }));
       }),
     [owner]
   );
+
+  // With the server: the customer's orders, fresh each visit (the admin may have changed a status).
+  useEffect(() => {
+    if (!ONLINE || owner === GUEST || isAdminEmail(owner)) return;
+    let alive = true;
+    api('/orders/mine', { customer: true })
+      .then(({ orders }) => alive && write(KEYS.orders(owner), orders))
+      .catch(() => {}); // offline: the last copy stays
+    return () => {
+      alive = false;
+    };
+  }, [owner]);
 
   // Switch to the right person's data when someone signs in or out.
   if (state.owner !== owner) setState(loadFor(owner));
@@ -95,10 +119,43 @@ export function StoreProvider({ children }) {
     [updateCart]
   );
 
+  // Keeps a placed or changed order (from the server) in this browser.
+  const keepOrder = useCallback((order, { fromCart = false, address } = {}) => {
+    setState((s) => {
+      const orders = [order, ...s.orders.filter((o) => o.id !== order.id)].sort((a, b) => b.createdAt - a.createdAt);
+      const cart = fromCart ? [] : s.cart;
+      save(KEYS.orders(s.owner), orders);
+      save(KEYS.cart(s.owner), cart);
+      if (address) save(KEYS.address(s.owner), address);
+      return { ...s, orders, cart, address: address ?? s.address };
+    });
+  }, []);
+
   // items: [{ productId, qty, personalization? }]. Prices are copied into the order when it is placed.
+  // Throws with `short` (pieces there aren't enough of) or `couponProblem` (the code can't be used).
   const placeOrder = useCallback(
-    ({ items, address, coupon, fromCart }) => {
+    async ({ items, address, coupon, fromCart }) => {
       if (state.owner === GUEST) throw new Error('Please sign in to place an order.');
+      if (ONLINE) {
+        let order;
+        try {
+          ({ order } = await api('/orders', {
+            method: 'POST',
+            customer: true,
+            body: { items, address, couponCode: coupon?.code ?? null },
+          }));
+        } catch (err) {
+          const why = err instanceof ApiError ? err.data : null;
+          if (why?.reason === 'stock') throw Object.assign(new Error('Not enough in stock'), { short: why.short });
+          if (err.status === 422) throw Object.assign(new Error('Coupon'), { couponProblem: why });
+          if (why?.reason === 'missing') throw new Error('A piece in your order is no longer available.');
+          throw new Error('We couldn’t place your order. Please check your connection and try again.', { cause: err });
+        } finally {
+          refreshCatalog().catch(() => {}); // stock has changed
+        }
+        keepOrder(order, { fromCart, address });
+        return order;
+      }
       const lines = items
         .map(({ productId, qty, personalization }) => {
           const p = getProduct(productId);
@@ -145,16 +202,21 @@ export function StoreProvider({ children }) {
         save(KEYS.address(s.owner), address);
         return { ...s, orders, cart, address };
       });
-      notifyNewOrder(order, { name: user?.name || address.fullName, email: state.owner });
       return order;
     },
-    [state.owner, state.orders, user]
+    [state.owner, state.orders, keepOrder]
   );
 
   const cancelOrder = useCallback(
-    (orderId) => {
+    async (orderId) => {
       const order = state.orders.find((o) => o.id === orderId);
       if (!order || order.cancelledAt) return;
+      if (ONLINE) {
+        const { order: cancelled } = await api(`/orders/${orderId}/cancel`, { method: 'POST', customer: true });
+        keepOrder(cancelled);
+        refreshCatalog().catch(() => {});
+        return;
+      }
       returnStock(order.items);
       setState((s) => {
         const orders = s.orders.map((o) =>
@@ -164,7 +226,7 @@ export function StoreProvider({ children }) {
         return { ...s, orders };
       });
     },
-    [state.orders]
+    [state.orders, keepOrder]
   );
 
   const value = useMemo(() => {

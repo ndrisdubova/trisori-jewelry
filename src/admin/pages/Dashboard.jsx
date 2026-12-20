@@ -8,6 +8,7 @@ import { getAllOrders, getCustomerCount } from '../data.js';
 import { Empty, PageHead } from '../ui.jsx';
 import { dateTime, money } from '../format.js';
 import StatusBadge from '../../components/StatusBadge.jsx';
+import CopyToDatabase from '../CopyToDatabase.jsx';
 
 export default function Dashboard() {
   useDbVersion(); // refresh when anything changes
@@ -34,6 +35,7 @@ export default function Dashboard() {
   return (
     <>
       <PageHead title="Dashboard" sub="An overview of the store." />
+      <CopyToDatabase reminder />
 
       <div className="a-stats">
         {stats.map((s) => (

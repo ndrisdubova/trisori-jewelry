@@ -36,13 +36,30 @@ The API listens on http://localhost:4000. Check it at http://localhost:4000/api/
 `.env` holds secrets (the email password, the admin password's hash) and is never committed.
 When you change the admin password on the website, make a new `ADMIN_PASSWORD_HASH` too.
 
+## What is saved (MongoDB, database `trisori`)
+
+| Collection | What | Routes |
+| ---------- | ---- | ------ |
+| `products` | the shop's pieces | `GET /api/products`; admin: `POST /api/admin/products`, `PUT`/`DELETE /api/admin/products/:id`, `POST /api/admin/products/init`, `POST /api/admin/products/reset` |
+| `media.files`, `media.chunks` | uploaded photos and videos (GridFS) | admin: `POST /api/admin/media`; `GET /api/media/:id` |
+| `orders` | orders (prices and stock checked here) | customer: `POST /api/orders`, `GET /api/orders/mine`, `POST /api/orders/:id/cancel`; admin: `GET /api/admin/orders`, `PATCH /api/admin/orders/:id` |
+| `users` | customer accounts (scrypt passwords) and the admin's profile | `POST /api/auth/signup`, `POST /api/auth/login`, `GET`/`PATCH /api/auth/me`; admin: `GET /api/admin/customers` |
+| `messages` | contact-form messages | `POST /api/messages`; admin: `GET /api/admin/messages`, `PATCH`/`DELETE /api/admin/messages/:id`, `POST /api/admin/messages/read-all` |
+| `subscribers` | newsletter sign-ups | `POST /api/newsletter`; admin: `GET /api/admin/newsletter`, `DELETE /api/admin/newsletter/:email` |
+| `coupons` | promo codes | see Coupons below |
+| `settings` | maintenance mode, whether the product list is set up | `GET /api/settings`; admin: `PATCH /api/admin/settings` |
+
+`POST /api/admin/import` copies what a browser saved before the database (Admin → Settings → Database).
+
+**Signing in:** `/api/auth/login` gives a token (customers: 30 days, the admin: 8 hours) that the website
+sends with each request. The admin's password is `ADMIN_PASSWORD_HASH`; customers' passwords are in
+`users`. Wrong passwords are limited to 10 per 15 minutes per visitor.
+
 ## Emails (in Albanian, to the owner)
 
-- **New order**: `POST /api/orders/notify`, sent by the website right after an order is placed.
-- **Contact message**: `POST /api/messages`, sent by the contact form. Replying to the email
-  writes to the customer.
-
-Both check what they receive, and each visitor can send at most 5 every 15 minutes.
+- **New order**: sent when an order is placed (`POST /api/orders`).
+- **Contact message**: sent when the contact form is used (`POST /api/messages`). Replying to the
+  email writes to the customer. The message is saved first, so it is kept even if the email fails.
 
 ## Coupons
 
@@ -56,7 +73,7 @@ Saved in MongoDB (`coupons` collection). The admin manages them in Admin → Cou
   A personal code can only be sent to its own customers.
 - `POST /api/coupons/check`: checkout checks a code for the signed-in customer's email and order amount
   (30 tries per 15 minutes per visitor).
-- `POST /api/orders/notify` records which customer used which code on which order, so a
+- `POST /api/orders` checks the code again and records which customer used it on which order, so a
   once-per-customer code can't be used twice.
 
 ## Layout
@@ -68,12 +85,18 @@ src/
   config/env.js       reads and checks the settings
   config/db.js        the MongoDB connection
   routes/health.js    GET /api/health
-  routes/orders.js    POST /api/orders/notify: new order email
-  routes/messages.js  POST /api/messages: contact message email
-  routes/coupons.js   POST /api/coupons/check: a promo code at checkout
-  routes/admin.js     admin sign-in and coupons (create, change, email)
-  models/Coupon.js    a coupon and its rules
-  auth/               admin password check and sign-in tokens
+  routes/auth.js       sign up, sign in, profile
+  routes/products.js   products
+  routes/media.js      photo and video uploads (GridFS)
+  routes/orders.js     orders, stock, the new order email
+  routes/messages.js   contact messages and their email
+  routes/newsletter.js newsletter sign-ups
+  routes/settings.js   maintenance mode, the customer list
+  routes/import.js     copying a browser's old data into the database
+  routes/coupons.js    POST /api/coupons/check: a promo code at checkout
+  routes/admin.js      admin sign-in and coupons (create, change, email)
+  models/              the collections: Product, Order, User, Message, Subscriber, Setting, Coupon
+  auth/                passwords (scrypt) and sign-in tokens
   mail/mailer.js      sends email (SMTP) or saves a preview
   mail/templates/     the emails' content
   middleware/errors.js  404s and error responses as JSON

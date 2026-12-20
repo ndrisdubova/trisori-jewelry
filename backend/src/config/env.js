@@ -40,6 +40,7 @@ export const env = Object.freeze({
 
   // Admin sign-in on the server (coupons). ADMIN_PASSWORD_HASH comes from `npm run hash-password`.
   // ADMIN_TOKEN_SECRET signs the admin's sign-in tokens: a long random value.
+  adminEmail: optional('ADMIN_EMAIL', 'admin@trisori.com').toLowerCase(),
   adminPasswordHash: optional('ADMIN_PASSWORD_HASH'),
   adminTokenSecret: optional('ADMIN_TOKEN_SECRET'),
 });

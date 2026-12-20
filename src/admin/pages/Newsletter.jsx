@@ -84,8 +84,8 @@ export default function Newsletter() {
           text={removing.email}
           confirmLabel="Remove"
           danger
-          onConfirm={() => {
-            unsubscribe(removing.email);
+          onConfirm={async () => {
+            await unsubscribe(removing.email); // an error stays in the dialog
             showToast('Subscriber removed');
           }}
           onClose={() => setRemoving(null)}

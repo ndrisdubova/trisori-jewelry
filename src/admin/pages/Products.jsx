@@ -26,9 +26,13 @@ export default function Products() {
     );
   }, [products, query, category]);
 
-  const togglePersonalize = (p, on) => {
-    saveProduct({ ...p, personalize: on ? (p.personalize ?? DEFAULT_PERSONALIZE) : undefined, metal: p.metal ?? 'gold' });
-    showToast(`${p.name}: personalization ${on ? 'on' : 'off'}`);
+  const togglePersonalize = async (p, on) => {
+    try {
+      await saveProduct({ ...p, personalize: on ? (p.personalize ?? DEFAULT_PERSONALIZE) : undefined, metal: p.metal ?? 'gold' });
+      showToast(`${p.name}: personalization ${on ? 'on' : 'off'}`);
+    } catch (err) {
+      showToast(`Couldn’t save ${p.name}: ${err.message}`);
+    }
   };
 
   return (
@@ -137,8 +141,8 @@ export default function Products() {
           text="It will be removed from the website and from customers’ bags. Past orders keep their copy."
           confirmLabel="Delete"
           danger
-          onConfirm={() => {
-            deleteProduct(deleting.id);
+          onConfirm={async () => {
+            await deleteProduct(deleting.id); // an error stays in the dialog
             showToast(`${deleting.name} deleted`);
           }}
           onClose={() => setDeleting(null)}

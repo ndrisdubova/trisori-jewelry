@@ -18,8 +18,9 @@ import {
 import { adminSignOut } from './auth.js';
 import Logo from '../components/Logo.jsx';
 import { updateSettings, useSettings } from '../lib/settings.js';
-import { useDbVersion } from '../lib/db.js';
+import { ONLINE, useDbVersion } from '../lib/db.js';
 import { getMessages } from '../lib/messages.js';
+import { refreshAdminData } from './data.js';
 
 const NAV = [
   { to: '/admin', label: 'Dashboard', icon: LayoutDashboard, end: true },
@@ -31,12 +32,38 @@ const NAV = [
   { to: '/admin/settings', label: 'Settings', icon: SettingsIcon },
 ];
 
+// With the server: fetch everything when a page opens, every 20 seconds, and when the admin comes
+// back to the tab. Returns an error message while the server can't be reached.
+function useAdminSync(pathname) {
+  const [offline, setOffline] = useState('');
+  useEffect(() => {
+    if (!ONLINE) return undefined;
+    let alive = true;
+    const sync = () =>
+      refreshAdminData().then(
+        () => alive && setOffline(''),
+        (err) => alive && setOffline(err.status ? err.message : 'The server can’t be reached.')
+      );
+    sync();
+    const timer = setInterval(sync, 20_000);
+    const onFocus = () => document.visibilityState === 'visible' && sync();
+    document.addEventListener('visibilitychange', onFocus);
+    return () => {
+      alive = false;
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', onFocus);
+    };
+  }, [pathname]);
+  return offline;
+}
+
 export default function AdminLayout() {
   const { pathname } = useLocation();
   const [open, setOpen] = useState(false);
   const { maintenance, adminTheme, adminSidebarCollapsed: collapsed } = useSettings();
   const logoTone = adminTheme === 'dark' ? 'light' : 'dark';
   useDbVersion();
+  const offline = useAdminSync(pathname);
   const unread = getMessages().filter((m) => !m.read).length;
 
   // Close the phone menu after moving to another page.
@@ -103,6 +130,11 @@ export default function AdminLayout() {
           </button>
           <Logo tone={logoTone} className="a-logo a-top__brand" />
         </header>
+        {offline ? (
+          <div className="a-banner a-banner--error" role="alert">
+            {offline} You’re seeing the last saved copy; changes can’t be saved until it’s back.
+          </div>
+        ) : null}
         {maintenance ? (
           <div className="a-banner">
             Maintenance mode is on. Visitors see the “back soon” page.{' '}

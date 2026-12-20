@@ -11,9 +11,10 @@
 // When the backend exists, these checks move to the server, where they can't be inspected at all.
 import { useEffect } from 'react';
 import { sha256 } from '../lib/sha256.js';
-import { read, useStored, write } from '../lib/db.js';
+import { ONLINE, read, useStored, write } from '../lib/db.js';
 import { KEYS } from '../lib/keys.js';
-import { forgetServer, tryConnectServer } from './server.js';
+import { ApiError, api } from '../lib/api.js';
+import { forgetServer, rememberServer, serverToken, useServerToken } from './server.js';
 
 // The admin signs in like any customer, with this email, on the website or at /admin.
 export const ADMIN_EMAIL = 'admin@trisori.com';
@@ -82,14 +83,22 @@ const valid = (session, signedIn, now = Date.now()) =>
     session &&
       session.email === ADMIN_EMAIL &&
       signedIn === ADMIN_EMAIL &&
-      keyIsValid(session.key) &&
+      // With the server, the password is checked there and the session lasts as long as its token.
+      (ONLINE ? Boolean(serverToken()) : keyIsValid(session.key)) &&
       now - session.since < minutes(MAX_HOURS * 60) &&
       now - (session.lastSeen ?? session.since) < minutes(IDLE_MINUTES)
   );
 
 // Signs the admin in as the one website account (admin@trisori.com) with admin rights.
 // Any customer who was signed in on this device is signed out: one person at a time.
-function startAdminSession(password) {
+function startAdminSession(password, profile) {
+  const now = Date.now();
+  if (ONLINE) {
+    write(KEYS.me, profile);
+    write(SESSION_KEY, { email: ADMIN_EMAIL, since: now, lastSeen: now });
+    write(KEYS.session, ADMIN_EMAIL);
+    return profile;
+  }
   const users = read(KEYS.users, {});
   const saved = users[ADMIN_EMAIL];
   const record = saved
@@ -97,7 +106,6 @@ function startAdminSession(password) {
     : { name: 'Administrator', email: ADMIN_EMAIL, createdAt: Date.now() };
   delete record.admin; // rights come from the session, never from the account record
   write(KEYS.users, { ...users, [ADMIN_EMAIL]: record });
-  const now = Date.now();
   write(SESSION_KEY, { email: ADMIN_EMAIL, since: now, lastSeen: now, key: keyFor(password) });
   write(KEYS.session, ADMIN_EMAIL);
   return record;
@@ -108,12 +116,30 @@ function startAdminSession(password) {
 export async function signInAsAdmin(email, password) {
   assertNotLocked('admin');
   await failurePause('admin');
+  if (ONLINE) {
+    let answer;
+    try {
+      answer = await api('/auth/login', { method: 'POST', body: { email: ADMIN_EMAIL, password } });
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 401) {
+        recordFailure('admin');
+        throw new Error('Incorrect email or password.', { cause: err });
+      }
+      if (err instanceof ApiError && err.status === 429) {
+        throw new Error('Too many attempts. Please wait 15 minutes and try again.', { cause: err });
+      }
+      throw new Error('We couldn’t reach our server. Please check your connection and try again.', { cause: err });
+    }
+    if (!isAdminEmail(email) || answer.role !== 'admin') throw new Error('Incorrect email or password.');
+    clearFailures('admin');
+    rememberServer(answer);
+    return startAdminSession(password, answer.user);
+  }
   if (!isAdminEmail(email) || !passwordMatches(password)) {
     recordFailure('admin');
     throw new Error('Incorrect email or password.');
   }
   clearFailures('admin');
-  await tryConnectServer(password); // for the pages that need the server (Coupons)
   return startAdminSession(password);
 }
 
@@ -151,6 +177,7 @@ export function touchAdminSession() {
 }
 
 export function useIsAdmin() {
+  useServerToken(); // with the server, the session ends with its token
   return valid(useStored(SESSION_KEY, null), useStored(KEYS.session, null));
 }
 

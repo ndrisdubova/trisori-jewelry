@@ -1,7 +1,16 @@
-// The site's data store. For now everything is kept in this browser (localStorage).
-// When the backend and database exist, this file and the modules that use it
-// (catalog, orders, messages, newsletter, settings) are the only places that need to change.
+// The site's data store in this browser (localStorage).
+//
+// With the server (ONLINE: the backend in the backend folder, saving to MongoDB), the store is a
+// copy of what the server has, so pages can show it straight away; each module (catalog, orders,
+// messages, newsletter, settings) fetches from the server and sends changes to it.
+// Without the server (the live site until VITE_API_URL is set), the store is the only copy.
+// The two are kept under different keys (dataKey), so data saved in a browser before the server
+// existed stays there until it is copied to the database (Admin → Settings → Database).
 import { useSyncExternalStore } from 'react';
+import { apiAvailable } from './api.js';
+
+export const ONLINE = apiAvailable;
+export const dataKey = (name) => (ONLINE ? `trisori:db:${name}` : `trisori:${name}`);
 
 const EVENT = 'trisori:db';
 const cache = new Map(); // key → { raw, value }, so unchanged data keeps the same object

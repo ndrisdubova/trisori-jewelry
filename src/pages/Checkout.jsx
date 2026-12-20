@@ -143,7 +143,7 @@ export default function Checkout() {
     await new Promise((r) => setTimeout(r, 800));
     let order;
     try {
-      order = placeOrder({
+      order = await placeOrder({
         items: items.map((i) => ({
           productId: i.product.id,
           qty: i.qty,
@@ -160,10 +160,24 @@ export default function Checkout() {
         fromCart: !buy,
       });
     } catch (err) {
-      // Someone else ordered the last pieces meanwhile: show the updated quantities.
       setFrozenItems(null);
       setPlacing(false);
-      if (!err.short) throw err;
+      // The code stopped working meanwhile (used on another order, switched off…).
+      if (err.couponProblem) {
+        const why = err.couponProblem;
+        setCoupon(null);
+        forgetPromo();
+        setPromoError(
+          `${coupon.code}: ${t(why.reason === 'used' ? 'You’ve already used this code.' : why.reason === 'expired' ? 'This promo code has expired.' : 'This promo code isn’t valid.')} ${t('Your total has been updated.')}`
+        );
+        return;
+      }
+      // Anything else (no connection, a piece removed…): say so, the bag stays as it is.
+      if (!err.short) {
+        setStockError(t(err.message));
+        return;
+      }
+      // Someone else ordered the last pieces meanwhile: show the updated quantities.
       setStockError(
         err.short
           .map(({ id, stock }) => {
