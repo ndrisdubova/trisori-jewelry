@@ -1,9 +1,7 @@
-// An order, as the website shows it. Prices are copied in when it is placed.
 import mongoose from 'mongoose';
 
 const opts = { _id: false };
 const personalizationSchema = new mongoose.Schema({ text: String, font: String }, opts);
-// `type` is a field here (percent or fixed), so it is spelled out as { type: String }.
 const couponSchema = new mongoose.Schema(
   { code: String, type: { type: String }, value: Number, minSubtotal: Number },
   opts
@@ -50,16 +48,13 @@ const orderSchema = new mongoose.Schema(
 export const STATUSES = ['placed', 'confirmed', 'preparing', 'shipping', 'delivered', 'cancelled'];
 export const isCancelled = (o) => o.status === 'cancelled' || Boolean(o.cancelledAt);
 
-// The order with a new status, its time recorded (the same rule as the website's orders.js).
 orderSchema.methods.setStatus = function setStatus(key, at = Date.now()) {
   this.status = key;
   this.history.push({ key, at });
   this.cancelledAt = key === 'cancelled' ? (this.cancelledAt ?? at) : null;
 };
 
-// For the customer; the admin also gets `customer`.
 orderSchema.methods.toPublic = function toPublic({ withCustomer = false } = {}) {
-  // eslint-disable-next-line no-unused-vars
   const { _id, __v, email, customerName, ...rest } = this.toObject();
   return withCustomer ? { ...rest, customer: { email, name: customerName || email } } : rest;
 };

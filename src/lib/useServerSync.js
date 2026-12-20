@@ -1,5 +1,3 @@
-// With the server: the website fetches the product list and maintenance mode when it opens, and
-// again when the visitor comes back to the tab (at most every 30 seconds).
 import { useEffect } from 'react';
 import { ONLINE } from './db.js';
 import { refreshCatalog } from './catalog.js';
@@ -12,7 +10,7 @@ export default function useServerSync() {
     const sync = () => {
       if (Date.now() - last < 30_000) return;
       last = Date.now();
-      refreshCatalog().catch(() => {}); // offline: the last copy stays
+      refreshCatalog().catch(() => {});
       refreshSettings().catch(() => {});
     };
     sync();

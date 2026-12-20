@@ -1,7 +1,3 @@
-// Uploaded product photos and videos, kept in MongoDB itself (GridFS, bucket "media").
-//   POST   /admin/media        the file as the request body (Content-Type image/… or video/…) → { ref }
-//   GET    /media/:id          the file (with Range support, so videos can be skipped through)
-// A product refers to a file as "/api/media/<id>".
 import { Router, raw } from 'express';
 import mongoose from 'mongoose';
 import { requireAdmin } from '../auth/admin.js';
@@ -40,10 +36,9 @@ router.get('/media/:id', async (req, res) => {
   res.set({
     'Content-Type': file.metadata?.contentType ?? 'application/octet-stream',
     'Accept-Ranges': 'bytes',
-    'Cache-Control': 'public, max-age=31536000, immutable', // a file never changes: a new upload gets a new id
+    'Cache-Control': 'public, max-age=31536000, immutable',
   });
 
-  // Videos ask for parts of the file ("Range: bytes=0-").
   const range = /^bytes=(\d*)-(\d*)$/.exec(req.get('range') ?? '');
   let start = 0;
   let end = size - 1;

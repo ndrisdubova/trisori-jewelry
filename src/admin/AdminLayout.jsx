@@ -32,8 +32,6 @@ const NAV = [
   { to: '/admin/settings', label: 'Settings', icon: SettingsIcon },
 ];
 
-// With the server: fetch everything when a page opens, every 20 seconds, and when the admin comes
-// back to the tab. Returns an error message while the server can't be reached.
 function useAdminSync(pathname) {
   const [offline, setOffline] = useState('');
   useEffect(() => {
@@ -66,7 +64,6 @@ export default function AdminLayout() {
   const offline = useAdminSync(pathname);
   const unread = getMessages().filter((m) => !m.read).length;
 
-  // Close the phone menu after moving to another page.
   const [lastPath, setLastPath] = useState(pathname);
   if (lastPath !== pathname) {
     setLastPath(pathname);
@@ -108,7 +105,6 @@ export default function AdminLayout() {
             <LogOut size={17} strokeWidth={1.8} />
             <span className="a-nav__label">Sign out</span>
           </button>
-          {/* Large screens only: on phones the sidebar is a slide-out menu. */}
           <button
             type="button"
             className="a-nav__link a-side__collapse"

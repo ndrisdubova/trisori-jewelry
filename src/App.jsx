@@ -26,13 +26,11 @@ import { useAdminActivity, useIsAdmin } from './admin/auth.js';
 import useServerSync from './lib/useServerSync.js';
 import { useI18n } from './i18n/index.jsx';
 
-// The admin side is loaded only when someone opens /admin; nothing on the website links to it.
 const AdminApp = lazy(() => import('./admin/AdminApp.jsx'));
 
 function ScrollToTop() {
   const { pathname } = useLocation();
   useEffect(() => {
-    // Jump straight to the top on a new page (smooth scrolling is for moving within a page).
     window.scrollTo({ top: 0, behavior: 'instant' });
   }, [pathname]);
   return null;
@@ -54,11 +52,8 @@ export default function App() {
     );
   }
 
-  // While maintenance mode is on, visitors see a "back soon" page. A signed-in admin still
-  // sees the site, with a reminder at the top.
   if (maintenance && !isAdmin) return <Maintenance />;
 
-  // The sign-in and sign-up pages fill the screen on their own, without the footer.
   const isAuthPage = pathname === '/login' || pathname === '/signup';
 
   return (

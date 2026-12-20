@@ -1,7 +1,3 @@
-// POST /api/admin/import: copies what one browser saved (before the database existed) into the
-// database: { products, orders, messages, subscribers, users }. Every part is optional.
-// Products replace the product list; everything else is added, skipping what is already there.
-// Photos uploaded in that browser are sent first (POST /api/admin/media) and refer to the server.
 import { Router, json } from 'express';
 import { z } from 'zod';
 import { env } from '../config/env.js';
@@ -78,7 +74,6 @@ const importSchema = z.object({
   users: z.array(z.unknown()).max(100000).optional(),
 });
 
-// Items that don't fit are skipped (and counted), so one odd old record can't stop the rest.
 const valid = (schema, list = []) => {
   const ok = [];
   let skipped = 0;

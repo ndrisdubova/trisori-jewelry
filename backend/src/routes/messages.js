@@ -1,6 +1,3 @@
-// POST /api/messages: a message from the website's contact form. It is saved (Admin → Messages)
-// and the owner gets an email; replying to the email writes to the customer.
-// /api/admin/messages: the admin reads, marks and deletes them.
 import { Router } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import { z } from 'zod';
@@ -20,7 +17,7 @@ const messageSchema = z.object({
   reason: z.enum(Object.keys(REASONS)),
   piece: text(200).optional().default(''),
   message: text(5000).min(1),
-  website: z.string().optional(), // the form's hidden spam trap
+  website: z.string().optional(),
 });
 
 const limiter = rateLimit({
@@ -39,9 +36,7 @@ router.post('/', limiter, async (req, res) => {
     return res.status(400).json({ error: 'Invalid message.', fields: z.flattenError(parsed.error).fieldErrors });
   }
   const { website, ...msg } = parsed.data;
-  // A bot filled the hidden field: pretend it worked, send nothing.
   if (website) return res.status(202).json({ ok: true });
-  // Saved first, so the admin panel has it even if the email can't be sent.
   const saved = await Message.create({ ...msg, page: String(req.body?.page ?? '').slice(0, 500), sentAt: new Date().toISOString() });
 
   if (!env.ownerEmail && env.smtp.host) {
@@ -63,8 +58,6 @@ router.post('/', limiter, async (req, res) => {
   }
   res.status(202).json({ ok: true });
 });
-
-/* ---------- Admin: Admin → Messages ---------- */
 
 export const adminMessages = Router();
 adminMessages.use(requireAdmin);

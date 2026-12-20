@@ -1,7 +1,5 @@
 import Reveal from './Reveal.jsx';
 
-// A headline that appears word by word as it scrolls into view.
-// `lead` is shown in full colour, `rest` in the muted colour.
 export default function WordReveal({ as = 'h2', lead, rest, className = '' }) {
   const leadWords = lead.split(' ');
   const words = (text, muted, offset) =>

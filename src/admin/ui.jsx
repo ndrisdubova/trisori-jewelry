@@ -1,7 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
 
-// Small building blocks shared by the admin pages.
-
 export function PageHead({ title, sub, children }) {
   return (
     <header className="a-head">
@@ -44,8 +42,6 @@ export function Empty({ children }) {
   return <p className="a-empty">{children}</p>;
 }
 
-// A simple dialog. With `input`, it asks for a value (e.g. a password) and passes it to onConfirm,
-// which may throw to show an error.
 export function Dialog({ title, text, confirmLabel = 'Confirm', danger, input, onConfirm, onClose }) {
   const id = useId();
   const [value, setValue] = useState('');

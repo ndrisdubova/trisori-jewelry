@@ -3,7 +3,6 @@ import { Check } from 'lucide-react';
 import { subscribe } from '../lib/newsletter.js';
 import { useI18n } from '../i18n/index.jsx';
 
-// Newsletter sign-up, shown in the footer of every page.
 export default function NewsletterForm() {
   const id = useId();
   const { t } = useI18n();

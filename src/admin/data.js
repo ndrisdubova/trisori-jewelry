@@ -1,6 +1,3 @@
-// Admin reads across all customers. With the server these come from the database (fetched by
-// refreshAdminData and kept in this browser's store); without it, from every customer's data
-// saved in this browser.
 import { KEYS } from '../lib/keys.js';
 import { ONLINE, dataKey, keysWithPrefix, read, write } from '../lib/db.js';
 import { isCancelled, withStatus } from '../lib/orders.js';
@@ -27,8 +24,6 @@ export function getAllOrders() {
     .sort((a, b) => b.createdAt - a.createdAt);
 }
 
-// Cancelling puts the order's pieces back in stock; reopening a cancelled order takes them again.
-// (With the server, it does that.)
 export async function setOrderStatus(email, orderId, status) {
   if (ONLINE) {
     const { order } = await adminApi(`/admin/orders/${orderId}`, { method: 'PATCH', body: { status } });
@@ -36,7 +31,7 @@ export async function setOrderStatus(email, orderId, status) {
       ORDERS_KEY,
       getAllOrders().map((o) => (o.id === orderId ? order : o))
     );
-    refreshCatalog().catch(() => {}); // stock may have changed
+    refreshCatalog().catch(() => {});
     return;
   }
   const key = KEYS.orders(email);
@@ -51,7 +46,6 @@ export async function setOrderStatus(email, orderId, status) {
   );
 }
 
-// Customer accounts: [{ name, email, createdAt, photo }].
 export function getCustomers() {
   if (ONLINE) return read(CUSTOMERS_KEY, NONE);
   return Object.values(read(KEYS.users, {}) ?? {}).filter((u) => u?.email && u.email !== 'admin@trisori.com');
@@ -59,8 +53,6 @@ export function getCustomers() {
 
 export const getCustomerCount = () => getCustomers().length;
 
-// Everything the admin pages show, fresh from the server. Throws if the server can't be reached
-// or the admin's server sign-in has ended (the pages keep showing the last copy).
 export async function refreshAdminData() {
   if (!ONLINE) return;
   await Promise.all([

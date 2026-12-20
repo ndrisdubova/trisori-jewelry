@@ -1,9 +1,3 @@
-/*
- * Contact messages (Admin → Messages).
- *
- * With the server, a message is saved in the database and emailed to the store owner; the admin
- * panel reads them from the database. Without it, messages are kept in this browser.
- */
 import { ONLINE, dataKey, read, update, write } from './db.js';
 import { api } from './api.js';
 import { adminApi } from '../admin/server.js';
@@ -38,9 +32,6 @@ export async function sendMessage(message) {
   }
 }
 
-/* ---------- Admin ---------- */
-
-// Older messages were saved without an id or read flag; give them one so they can be managed.
 export const getMessages = () =>
   read(KEY, NONE).map((m, i) => ({ read: false, ...m, id: m.id ?? `legacy-${i}-${m.sentAt}` }));
 
@@ -50,7 +41,6 @@ export async function refreshMessages() {
   if (ONLINE) write(KEY, (await adminApi('/admin/messages')).messages);
 }
 
-// Changes show at once; with the server they are then saved there (and undone if that fails).
 async function change(next, send) {
   const before = read(KEY, NONE);
   write(KEY, next);

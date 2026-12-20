@@ -1,5 +1,3 @@
-// Animates a copy of the product photo flying into the bag icon in the header,
-// then makes the bag icon "bump". Falls back to just the bump if motion is reduced.
 export function flyToBag(sourceEl) {
   const target = [...document.querySelectorAll('[data-bag-target]')].find(
     (el) => el.getBoundingClientRect().width > 0
@@ -7,7 +5,7 @@ export function flyToBag(sourceEl) {
   const bump = () => {
     if (!target) return;
     target.classList.remove('is-bumping');
-    void target.offsetWidth; // restart the animation
+    void target.offsetWidth;
     target.classList.add('is-bumping');
   };
 

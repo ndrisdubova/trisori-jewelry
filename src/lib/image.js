@@ -1,5 +1,3 @@
-// Turns a chosen photo into a small square JPEG (data URL) for profile pictures.
-// Keeping it small (~30 KB) means it fits comfortably in browser storage.
 export function resizeToSquare(file, size = 320) {
   return new Promise((resolve, reject) => {
     if (!file || !file.type.startsWith('image/')) {

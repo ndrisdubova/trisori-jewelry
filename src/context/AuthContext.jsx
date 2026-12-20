@@ -16,14 +16,10 @@ import {
 } from '../admin/auth.js';
 import { adminApi, serverToken } from '../admin/server.js';
 
-// Accounts. With the server they are in the database: the server checks passwords and gives a
-// token this browser keeps. Without it they are kept in this browser, passwords as a salted hash.
 const AuthContext = createContext(null);
 
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 
-// Customers are signed out 5 hours after signing in (the admin too, see admin/auth.js). With the
-// server, its token also stops working then.
 const SESSION_HOURS = 5;
 const SINCE_KEY = 'trisori:session-since';
 const startClock = () => save(SINCE_KEY, Date.now());
@@ -53,7 +49,7 @@ function restoreSession() {
   if (!email) return null;
   if (!isAdminEmail(email)) {
     const since = load(SINCE_KEY, null);
-    if (since === null) startClock(); // signed in before this rule: their 5 hours start now
+    if (since === null) startClock();
     else if (Date.now() - since > SESSION_HOURS * 3600_000) {
       endCustomerSession();
       return null;
@@ -61,7 +57,6 @@ function restoreSession() {
   }
   if (ONLINE) {
     const me = load(KEYS.me, null);
-    // A customer needs their token; the admin's session is checked by clearStaleAdminSession.
     if (!me || me.email !== email || (!isAdminEmail(email) && !customerToken())) return null;
     return publicUser(me);
   }
@@ -69,21 +64,18 @@ function restoreSession() {
   return record ? publicUser(record) : null;
 }
 
-// The server's answer to a failed sign-in or sign-up, as a message the website can translate.
 function serverError(err, fallback) {
   if (!(err instanceof ApiError)) return new Error('We couldn’t reach our server. Please check your connection and try again.');
-  // 4 wrong passwords lock the account for 5 minutes (the server says how many are left).
   if (err.status === 429) {
     return err.data?.minutes
       ? lockedMessage(err.data.minutes)
-      : new Error('Too many attempts. Please wait 15 minutes and try again.'); // too many from this visitor
+      : new Error('Too many attempts. Please wait 15 minutes and try again.');
   }
   if (err.data?.reason === 'exists') return new Error('An account with this email already exists.');
   if (err.data?.reason === 'wrong') return new Error('Incorrect email or password.');
   return new Error(fallback);
 }
 
-// With the server: who is signed in (session), their profile (me) and their token.
 function startCustomerSession(answer) {
   saveCustomerToken(answer);
   write(KEYS.me, answer.user);
@@ -94,7 +86,6 @@ function startCustomerSession(answer) {
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(restoreSession);
 
-  // Signed in for 5 hours: check every half minute, so an open page signs out on time too.
   useEffect(() => {
     if (!user) return undefined;
     const timer = setInterval(() => {
@@ -103,7 +94,6 @@ export function AuthProvider({ children }) {
     return () => clearInterval(timer);
   }, [user]);
 
-  // The admin can sign in or out from /admin too: follow those changes here.
   useEffect(
     () =>
       subscribe((e) => {
@@ -113,8 +103,6 @@ export function AuthProvider({ children }) {
     []
   );
 
-  // With the server: refresh the profile (and saved address) once per visit; a token the server
-  // no longer accepts signs the customer out.
   const email = user?.email;
   useEffect(() => {
     if (!ONLINE || !email) return;
@@ -139,8 +127,6 @@ export function AuthProvider({ children }) {
     };
   }, [email]);
 
-  // The page someone was on when they signed out on purpose. While they are still on it,
-  // protected pages send them home instead of to the login page. Cleared once they move on.
   const { pathname } = useLocation();
   const [signedOutOn, setSignedOutOn] = useState(null);
   if (signedOutOn && signedOutOn !== pathname) setSignedOutOn(null);
@@ -162,7 +148,7 @@ export function AuthProvider({ children }) {
       } catch (err) {
         throw serverError(err, 'Your account couldn’t be created. Please try again.');
       }
-      endAdminSession(); // a customer is signing in: no admin rights on this device
+      endAdminSession();
       startCustomerSession(answer);
       record = answer.user;
     } else {
@@ -184,9 +170,8 @@ export function AuthProvider({ children }) {
   const signIn = useCallback(async ({ email: address, password }) => {
     const cleanEmail = address.trim().toLowerCase();
     if (!cleanEmail || !password) throw new Error('Please enter your email and password.');
-    // The admin signs in here too, as the one account with admin rights.
     if (isAdminEmail(cleanEmail)) {
-      const record = await signInAsAdmin(cleanEmail, password); // locks after too many wrong passwords
+      const record = await signInAsAdmin(cleanEmail, password);
       setSignedOutOn(null);
       setUser(publicUser(record));
       return;
@@ -203,15 +188,15 @@ export function AuthProvider({ children }) {
       startCustomerSession(answer);
       record = answer.user;
     } else {
-      accountGuard.check(cleanEmail); // 4 wrong passwords lock the account for 5 minutes
+      accountGuard.check(cleanEmail);
       await pause(500);
       record = load(KEYS.users, {})[cleanEmail];
       if (!record || hash(record.salt, password) !== record.hash) {
-        accountGuard.fail(cleanEmail); // throws once the account is locked
+        accountGuard.fail(cleanEmail);
         throw new Error('Incorrect email or password.');
       }
       accountGuard.clear(cleanEmail);
-      endAdminSession(); // a customer is signing in: no admin rights on this device
+      endAdminSession();
       save(KEYS.session, cleanEmail);
       startClock();
     }
@@ -227,7 +212,6 @@ export function AuthProvider({ children }) {
     setUser(null);
   }, [pathname]);
 
-  // photo: undefined keeps the current picture, null removes it, a data URL replaces it.
   const updateProfile = useCallback(
     async ({ name, photo }) => {
       if (!user) throw new Error('You are not signed in.');
@@ -268,7 +252,6 @@ export function AuthProvider({ children }) {
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
-// eslint-disable-next-line react-refresh/only-export-components
 export function useAuth() {
   const ctx = useContext(AuthContext);
   if (!ctx) throw new Error('useAuth must be used inside <AuthProvider>');

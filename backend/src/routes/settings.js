@@ -1,7 +1,3 @@
-// Store settings (mounted at /api):
-//   GET   /settings            what the website needs: { maintenance }
-//   PATCH /admin/settings      { maintenance }
-//   GET   /admin/customers     customer accounts (for the dashboard and coupon suggestions)
 import { Router } from 'express';
 import { z } from 'zod';
 import { requireAdmin } from '../auth/admin.js';

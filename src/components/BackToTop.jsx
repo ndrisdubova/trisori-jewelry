@@ -2,8 +2,7 @@ import { useEffect, useState } from 'react';
 import { ArrowUp } from 'lucide-react';
 import { useI18n } from '../i18n/index.jsx';
 
-// A round "back to top" button that appears in the bottom-right corner once the visitor has scrolled down.
-const SHOW_AFTER = 600; // px scrolled
+const SHOW_AFTER = 600;
 
 export default function BackToTop() {
   const [visible, setVisible] = useState(false);
@@ -29,7 +28,6 @@ export default function BackToTop() {
   const toTop = () => {
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
-    // Keyboard users continue from the top of the page, not from a button that is about to hide.
     const main = document.getElementById('main');
     if (main) {
       main.setAttribute('tabindex', '-1');

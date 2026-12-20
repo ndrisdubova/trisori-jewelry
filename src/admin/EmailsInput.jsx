@@ -3,8 +3,6 @@ import { X } from 'lucide-react';
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-// Email addresses as removable chips. Type or paste them (commas, spaces or new lines between),
-// or pick from `suggestions` ([{ email, name }]).
 export default function EmailsInput({ value, onChange, suggestions = [], invalid, placeholder = 'name@example.com' }) {
   const listId = useId();
   const [text, setText] = useState('');
@@ -56,7 +54,6 @@ export default function EmailsInput({ value, onChange, suggestions = [], invalid
           value={text}
           onChange={(e) => {
             const v = e.target.value;
-            // Picking a suggestion fills the whole address at once.
             if (remaining.some((s) => s.email === v)) {
               onChange([...value, v]);
               setText('');

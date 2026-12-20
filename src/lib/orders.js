@@ -1,5 +1,3 @@
-// Order statuses are set by the admin (Admin → Orders). Each change is recorded in the
-// order's `history` with its time, which the customer sees on the tracking page.
 export const ORDER_STEPS = [
   { key: 'placed', title: 'Order placed', subtitle: 'We have received your order.' },
   { key: 'confirmed', title: 'Confirmed', subtitle: 'Your order has been confirmed by our atelier.' },
@@ -19,7 +17,6 @@ export const STATUS_LABELS = {
 
 export const isCancelled = (order) => order.status === 'cancelled' || Boolean(order.cancelledAt);
 
-// eslint-disable-next-line no-unused-vars
 export function getOrderStatus(order, _now) {
   if (isCancelled(order)) {
     return { key: 'cancelled', index: -1, progress: 0, label: STATUS_LABELS.cancelled };
@@ -35,7 +32,6 @@ export function getOrderStatus(order, _now) {
   };
 }
 
-// When the order reached a step (placed = when it was ordered), or null if not yet.
 export function stepTime(order, key) {
   if (key === 'placed') return order.createdAt;
   const entry = [...(order.history ?? [])].reverse().find((h) => h.key === key);
@@ -47,13 +43,11 @@ export const isActive = (order) => {
   return key !== 'delivered' && key !== 'cancelled';
 };
 
-// Customers can cancel until the order is being prepared.
 export const canCancel = (order) => {
   const { key } = getOrderStatus(order);
   return key === 'placed' || key === 'confirmed';
 };
 
-// The order with a new status, its time recorded.
 export function withStatus(order, key, at = Date.now()) {
   return {
     ...order,

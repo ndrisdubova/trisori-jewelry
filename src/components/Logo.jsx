@@ -1,8 +1,3 @@
-// The Trisori Jewelry logo (files in public/brand).
-//   variant  'lockup': the shield beside the lettering, for headers
-//            'full':   the shield above the lettering, as designed
-//   tone     'dark' for light backgrounds, 'light' (white instead of charcoal) for dark ones
-// Inside a link that has its own label, pass decorative so screen readers don't read it twice.
 const SIZES = {
   logo: [529, 553],
   mark: [311, 386],

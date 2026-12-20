@@ -11,7 +11,7 @@ import StatusBadge from '../../components/StatusBadge.jsx';
 import CopyToDatabase from '../CopyToDatabase.jsx';
 
 export default function Dashboard() {
-  useDbVersion(); // refresh when anything changes
+  useDbVersion();
   const products = useRawProducts();
   const orders = getAllOrders();
   const messages = getMessages();

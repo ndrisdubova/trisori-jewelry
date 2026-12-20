@@ -1,20 +1,17 @@
-// Trisori sells gold and silver jewelry only.
-// These are the starting pieces. Once the admin edits the catalogue (Admin → Products), the
-// edited list is used instead (see src/lib/catalog.js). Menus, collections and pages follow it.
 import { currentLang } from '../i18n/core.js';
 
 export const img = (id, w = 1000) =>
   `https://images.unsplash.com/photo-${id}?w=${w}&q=80&auto=format&fit=crop`;
 
 export const IMAGES = {
-  hero: img('1623321673989-830eff0fd59f', 2000), // gold chain with a heart pendant, held in a hand
-  wrist: img('1596944924616-7b38e7cfac36', 1400), // fine gold chain bracelet
-  ear: img('1600721391776-b5cd0e0048f9', 1400), // silver hoop earring
-  featureDark: img('1721807550979-6e662d370e92', 1600), // gold curb chain on black
-  aboutDark: img('1771734065116-61e16b353ded', 1600), // gold chain on black
-  aboutSplit: img('1565206077209-0e7e57b6c152', 1400), // brushed silver bands
-  cta: img('1585711715631-1e6bf224f092', 2000), // gold chain close-up
-  collectionsCard: img('1708220040856-131e4f86a1aa', 900), // gold chains on a stand
+  hero: img('1623321673989-830eff0fd59f', 2000),
+  wrist: img('1596944924616-7b38e7cfac36', 1400),
+  ear: img('1600721391776-b5cd0e0048f9', 1400),
+  featureDark: img('1721807550979-6e662d370e92', 1600),
+  aboutDark: img('1771734065116-61e16b353ded', 1600),
+  aboutSplit: img('1565206077209-0e7e57b6c152', 1400),
+  cta: img('1585711715631-1e6bf224f092', 2000),
+  collectionsCard: img('1708220040856-131e4f86a1aa', 900),
 };
 
 export const CATEGORIES = [
@@ -46,20 +43,13 @@ export const CATEGORIES = [
     id: 'personalized',
     name: 'Personalized',
     blurb: 'Your name, number or words, in the font you choose.',
-    image: img('1761211115639-54394f139142', 900), // gold heart necklace with engraved name rings
+    image: img('1761211115639-54394f139142', 900),
   },
 ];
 
-// Personalized pieces carry `personalize`:
-//   style      'nameplate' (the letters are cut from metal) or 'bar' (engraved on a plate)
-//   wear       'necklace' or 'bracelet'
-//   maxLength  the most characters the piece can hold
-//   sample     shown in the preview until the customer types
-// Their photos are drawings of the preview, made from the site itself (see README).
 const personalizedImage = (id) => `/images/personalized/${id}.jpg`;
 
 export const SEED_PRODUCTS = [
-  // Rings
   {
     id: 'classic-gold-band',
     name: 'Classic Gold Band',
@@ -102,7 +92,6 @@ export const SEED_PRODUCTS = [
       'A wide band with a hand-hammered, bark-like texture that catches the light differently with every turn.',
   },
 
-  // Necklaces
   {
     id: 'oval-pendant-necklace',
     name: 'Oval Pendant Necklace',
@@ -166,7 +155,6 @@ export const SEED_PRODUCTS = [
       'Five tiny puffed hearts scattered along a fine silver chain. Sweet, light and easy to layer.',
   },
 
-  // Earrings
   {
     id: 'gold-teardrop-earrings',
     name: 'Gold Teardrop Earrings',
@@ -219,7 +207,6 @@ export const SEED_PRODUCTS = [
     description: 'Lightweight, polished sterling silver hoops sized just right for every day.',
   },
 
-  // Bracelets
   {
     id: 'bold-link-bracelet',
     name: 'Bold Link Bracelet',
@@ -272,7 +259,6 @@ export const SEED_PRODUCTS = [
       'A barely-there chain that glows against the skin. Made for stacking, or wearing on its own.',
   },
 
-  // Personalized
   {
     id: 'gold-name-necklace',
     name: 'Gold Name Necklace',
@@ -350,8 +336,6 @@ export const SEED_PRODUCTS = [
 
 export const getCategory = (id) => CATEGORIES.find((c) => c.id === id);
 
-// Euros, written the visitor's way: €1,250.50 in English, 1 250,50 € in Albanian.
-// Albanian is written out by hand: browsers don't all know its rules and fall back to €1,250.
 const englishEuros = {};
 export function formatEuro(n = 0, decimals = 0) {
   if (currentLang() === 'sq') {

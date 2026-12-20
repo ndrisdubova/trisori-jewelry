@@ -40,22 +40,18 @@ export default function Checkout() {
   const navigate = useNavigate();
   const products = useProducts();
 
-  // "Buy Now" checks out one piece without touching the bag.
   const liveItems = useMemo(() => {
     if (buy) {
       const product = products.find((p) => p.id === buy);
       if (!product) return [];
-      // A personalized piece needs its words and font to be made.
       const personalization = validPersonalization(product, buyText, buyFont);
       if (product.personalize && !personalization) return [];
-      // No more than are left; nothing if it has sold out.
       const qty = Math.min(buyQty, maxQty(product));
       if (qty <= 0) return [];
       return [{ key: lineKey(product.id, personalization), product, qty, personalization }];
     }
     return cartItems;
   }, [buy, buyQty, buyText, buyFont, cartItems, products]);
-  // Once the order is submitted, keep showing what was ordered while we move on.
   const [frozenItems, setFrozenItems] = useState(null);
   const items = frozenItems ?? liveItems;
 
@@ -98,7 +94,6 @@ export default function Checkout() {
     }
   };
 
-  // A code from an email link ("Shop now") is filled in and applied once.
   const triedRemembered = useRef(false);
   useEffect(() => {
     const code = rememberedPromo();
@@ -128,7 +123,6 @@ export default function Checkout() {
     }
     setPlacing(true);
     if (coupon) {
-      // Re-check in case the code was switched off or expired meanwhile.
       try {
         await findCoupon(coupon.code, subtotal, user.email);
       } catch (err) {
@@ -162,7 +156,6 @@ export default function Checkout() {
     } catch (err) {
       setFrozenItems(null);
       setPlacing(false);
-      // The code stopped working meanwhile (used on another order, switched off…).
       if (err.couponProblem) {
         const why = err.couponProblem;
         setCoupon(null);
@@ -172,12 +165,10 @@ export default function Checkout() {
         );
         return;
       }
-      // Anything else (no connection, a piece removed…): say so, the bag stays as it is.
       if (!err.short) {
         setStockError(t(err.message));
         return;
       }
-      // Someone else ordered the last pieces meanwhile: show the updated quantities.
       setStockError(
         err.short
           .map(({ id, stock }) => {

@@ -17,7 +17,6 @@ function EditProfile({ open, onClose }) {
   const { user, updateProfile } = useAuth();
   const { showToast } = useToast();
   const [name, setName] = useState(user.name);
-  // undefined = keep current photo, null = remove, string = new photo
   const [photo, setPhoto] = useState(undefined);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
@@ -151,7 +150,6 @@ export default function Account() {
           </button>
         </div>
 
-        {/* The administrator isn't a customer: no orders, spending, address or payment here. */}
         {isAdmin ? null : (
           <div className="stats">
             <div>

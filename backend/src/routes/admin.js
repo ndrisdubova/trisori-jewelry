@@ -1,10 +1,3 @@
-// The admin's routes:
-//   POST   /api/admin/login              password → token (5 hours)
-//   GET    /api/admin/coupons            every coupon
-//   POST   /api/admin/coupons            create (an empty code gets a random one)
-//   PATCH  /api/admin/coupons/:id        change
-//   DELETE /api/admin/coupons/:id        delete
-//   POST   /api/admin/coupons/:id/send   email the code to customers
 import { randomInt } from 'node:crypto';
 import { Router } from 'express';
 import { rateLimit } from 'express-rate-limit';
@@ -20,9 +13,6 @@ import { couponGiftEmail } from '../mail/templates/couponGift.js';
 
 const router = Router();
 
-/* ---------- Sign-in ---------- */
-
-// The admin account locks like any other (4 wrong passwords → 5 minutes); this is a backstop per visitor.
 const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 30,
@@ -48,14 +38,11 @@ router.post('/login', loginLimiter, async (req, res) => {
   res.json(issueToken());
 });
 
-/* ---------- Coupons ---------- */
-
 router.use('/coupons', requireAdmin);
 
 const email = z.email().max(254).transform((e) => e.toLowerCase());
 const CODE = /^[A-Z0-9][A-Z0-9-]{2,29}$/;
 
-// The fields, without defaults: a change (PATCH) only touches the fields it sends.
 const fields = {
   code: z
     .string()
@@ -88,7 +75,6 @@ const createSchema = z
   .refine(checkPercent, percentRule);
 const updateSchema = z.object(fields).partial();
 
-// Easy to read out: no 0/O or 1/I/L.
 const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const randomCode = () => `TR-${Array.from({ length: 6 }, () => ALPHABET[randomInt(ALPHABET.length)]).join('')}`;
 
@@ -147,10 +133,9 @@ router.patch('/coupons/:id', async (req, res) => {
   const parsed = updateSchema.safeParse(req.body);
   if (!parsed.success) return invalid(res, parsed.error);
   const changes = { ...parsed.data };
-  if (changes.code === '') delete changes.code; // keep the current code
+  if (changes.code === '') delete changes.code;
   if (changes.code && changes.code !== coupon.code && (await Coupon.exists({ code: changes.code }))) return duplicate(res);
   if (changes.customers) changes.customers = [...new Set(changes.customers)];
-  // A percentage check needs the final type and value together.
   const next = { type: changes.type ?? coupon.type, value: changes.value ?? coupon.value };
   if (!checkPercent(next)) return res.status(400).json({ error: 'A percentage can’t be over 100.', fields: { value: ['A percentage can’t be over 100.'] } });
   coupon.set(changes);
@@ -170,8 +155,6 @@ router.delete('/coupons/:id', async (req, res) => {
   res.status(204).end();
 });
 
-/* ---------- Emailing a code ---------- */
-
 const sendSchema = z.object({
   emails: z.array(email).min(1).max(200),
   lang: z.enum(['sq', 'en']).default('sq'),
@@ -186,7 +169,6 @@ router.post('/coupons/:id/send', async (req, res) => {
   const { lang, message } = parsed.data;
   const emails = [...new Set(parsed.data.emails)];
 
-  // A personal code only works for its own customers: emailing it to anyone else would disappoint them.
   if (coupon.customers.length) {
     const outside = emails.filter((e) => !coupon.customers.includes(e));
     if (outside.length) {
@@ -198,7 +180,6 @@ router.post('/coupons/:id/send', async (req, res) => {
     return res.status(400).json({ error: 'This coupon has expired. Change its end date before sending it.' });
   }
 
-  // One email per customer, so nobody sees the others' addresses.
   const { subject, html, text } = couponGiftEmail(coupon, { lang, message });
   const sent = [];
   const failed = [];

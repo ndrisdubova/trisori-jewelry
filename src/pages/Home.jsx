@@ -10,7 +10,6 @@ import { useProducts } from '../lib/catalog.js';
 import useTitle from '../lib/useTitle.js';
 import { useI18n } from '../i18n/index.jsx';
 
-
 const PROMISES = [
   {
     icon: Award,
@@ -34,9 +33,6 @@ const PROMISES = [
   },
 ];
 
-// Hero parallax: the photo drifts slower than the page and the text fades as you scroll.
-// On touch screens the page scrolls ahead of these script updates, so the photo would
-// stutter: there the effect is done in CSS instead (see .hero__parallax in index.css).
 function useHeroParallax() {
   const heroRef = useRef(null);
   useEffect(() => {
@@ -69,7 +65,6 @@ export default function Home() {
   const featured = useProducts().filter((p) => p.tag);
   return (
     <>
-      {/* Hero */}
       <section className="hero" ref={heroRef}>
         <div className="hero__parallax">
           <img className="hero__image" src={IMAGES.hero} alt="" fetchPriority="high" />
@@ -93,7 +88,6 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Intro */}
       <section className="section">
         <div className="container">
           <WordReveal
@@ -104,7 +98,6 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Categories */}
       <section className="section section--tight">
         <div className="container">
           <Reveal className="section-head">
@@ -135,7 +128,6 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Featured */}
       <section className="section">
         <div className="container">
           <Reveal className="section-head">
@@ -153,7 +145,6 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Dark feature */}
       <section className="feature-dark">
         <div className="container feature-dark__inner">
           <Reveal className="feature-dark__text">
@@ -172,7 +163,6 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Promises */}
       <section className="section">
         <div className="container">
           <Reveal className="section-head">
@@ -192,7 +182,6 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Split story */}
       <section className="section section--tight">
         <div className="container split">
           <Reveal className="split__media reveal--zoom">
@@ -211,7 +200,6 @@ export default function Home() {
         </div>
       </section>
 
-      {/* CTA */}
       <section className="section">
         <div className="container">
           <Reveal className="cta reveal--zoom">

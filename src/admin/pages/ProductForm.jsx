@@ -24,7 +24,6 @@ const EMPTY = {
   description: '',
   personalize: null,
 };
-// The discounted price for a percentage: whole euros when the price is whole, otherwise cents.
 function discounted(price, pct) {
   const raw = price * (1 - pct / 100);
   return Number.isInteger(price) ? Math.round(raw) : Math.round(raw * 100) / 100;
@@ -58,7 +57,6 @@ function validate(f) {
   return e;
 }
 
-// What is saved: `price` is what customers pay; with a discount, the usual price is `regularPrice`.
 function pricing(form) {
   const regular = Math.round(Number(form.price) * 100) / 100;
   if (String(form.finalPrice).trim() === '') return { price: regular, regularPrice: undefined };
@@ -76,13 +74,11 @@ export default function ProductForm() {
           ...EMPTY,
           ...existing,
           tag: existing.tag ?? '',
-          // The form shows the usual price, and the discount separately.
           price: existing.regularPrice ?? existing.price,
           finalPrice: isOnSale(existing) ? existing.price : '',
           discountPct: isOnSale(existing) ? percentOff(existing) : '',
           stock: existing.stock ?? '',
           personalize: existing.personalize ?? null,
-          // The website is in Albanian: the form shows (and saves) the Albanian text.
           name: existing.name_sq || SEED_SQ[existing.id]?.name || existing.name,
           material: existing.material_sq || SEED_SQ[existing.id]?.material || existing.material || '',
           description: existing.description_sq || SEED_SQ[existing.id]?.description || existing.description || '',
@@ -105,13 +101,11 @@ export default function ProductForm() {
     );
   }
 
-  // Editing a field clears its error message.
   const clearError = (key) => setErrors((er) => (er[key] ? { ...er, [key]: undefined } : er));
   const set = (key) => (e) => {
     setForm((f) => ({ ...f, [key]: e.target.value }));
     clearError(key);
   };
-  // Price, discount and final price follow each other: change one and the others update.
   const setPrice = (e) => {
     const value = e.target.value;
     setForm((f) => ({
@@ -165,8 +159,6 @@ export default function ProductForm() {
     }
     const product = {
       ...(existing ?? {}),
-      // The text is in Albanian. It is saved in both fields, so the website shows it whatever the
-      // piece had before (the original pieces kept their Albanian in name_sq…).
       name: form.name.trim(),
       name_sq: form.name.trim(),
       category: form.category,
@@ -334,7 +326,6 @@ export default function ProductForm() {
               if (photos.length) setErrors((er) => ({ ...er, photos: undefined }));
             }}
           />
-
 
           {errors.form ? (
             <p className="a-card a-alert" role="alert">

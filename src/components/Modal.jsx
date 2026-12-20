@@ -3,12 +3,9 @@ import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { useI18n } from '../i18n/index.jsx';
 
-// A centred dialog on desktop that becomes a bottom sheet on phones.
 export default function Modal({ open, onClose, title, children, footer, size = 'small' }) {
   const panelRef = useRef(null);
   const { t } = useI18n();
-  // Keep the latest onClose without re-running the open/focus effect on every render
-  // (that would pull focus out of a field while someone is typing).
   const onCloseRef = useRef(onClose);
   useEffect(() => {
     onCloseRef.current = onClose;

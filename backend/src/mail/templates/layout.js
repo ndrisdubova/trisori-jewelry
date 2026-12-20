@@ -1,7 +1,5 @@
-// Shared pieces of the store's emails: escaping, colours and the page around the content.
 import { env } from '../../config/env.js';
 
-// Everything a customer typed is escaped before it goes into the HTML.
 export const esc = (value) =>
   String(value ?? '')
     .replace(/&/g, '&amp;')
@@ -12,7 +10,6 @@ export const esc = (value) =>
 
 export const COLORS = { gold: '#a7805a', ink: '#1d1d1f', muted: '#6e6e73', line: '#e5e5ea' };
 
-// Dates in Albanian, in the store's time zone, 24-hour clock.
 export const when = (ts) =>
   new Date(ts).toLocaleString('sq-AL', {
     timeZone: env.storeTimeZone,
@@ -24,7 +21,6 @@ export const when = (ts) =>
 export const sectionTitle = (text) =>
   `<div style="font-size:13px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:${COLORS.gold}">${text}</div>`;
 
-// A label and value row; nothing when the value is empty. Values must already be escaped.
 export const detail = (label, value) =>
   value
     ? `<tr><td style="padding:4px 12px 4px 0;color:${COLORS.muted};vertical-align:top;white-space:nowrap">${label}</td><td style="padding:4px 0;color:${COLORS.ink}">${value}</td></tr>`
@@ -33,7 +29,6 @@ export const detail = (label, value) =>
 export const button = (href, label) =>
   `<a href="${esc(href)}" style="display:inline-block;padding:12px 22px;border-radius:999px;background:${COLORS.ink};color:#ffffff;text-decoration:none;font-weight:600">${label}</a>`;
 
-// The whole email: dark header with title and subtitle, white card with `blocks`, note below.
 export function page({ subject, title, subtitle, blocks, footer, lang = 'sq' }) {
   const { ink, gold, muted } = COLORS;
   return `<!doctype html>

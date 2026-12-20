@@ -1,7 +1,6 @@
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 
-// Sends visitors who aren't signed in to the login page, then brings them back.
 export default function RequireAuth({ children }) {
   const { user, signedOut } = useAuth();
   const location = useLocation();

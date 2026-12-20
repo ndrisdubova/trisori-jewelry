@@ -10,8 +10,6 @@ import { flyToBag } from '../lib/flyToBag.js';
 import { LOW_STOCK, isSoldOut, isTracked, maxQty } from '../lib/catalog.js';
 import Price from './Price.jsx';
 
-// A piece in a grid: photo, name and price, with Add to Bag and Buy Now right on the card.
-// Personalized pieces need words and a font first, so their button opens the piece.
 export default function ProductCard({ product }) {
   const { t } = useI18n();
   const { user } = useAuth();

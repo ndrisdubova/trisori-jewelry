@@ -1,7 +1,6 @@
 import { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react';
 import { CheckCircle2 } from 'lucide-react';
 
-// Small "pill" notifications that slide in at the top of the screen.
 const ToastContext = createContext(null);
 
 export function ToastProvider({ children }) {
@@ -33,7 +32,6 @@ export function ToastProvider({ children }) {
   );
 }
 
-// eslint-disable-next-line react-refresh/only-export-components
 export function useToast() {
   const ctx = useContext(ToastContext);
   if (!ctx) throw new Error('useToast must be used inside <ToastProvider>');

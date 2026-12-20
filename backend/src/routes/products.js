@@ -1,11 +1,3 @@
-// Products (mounted at /api):
-//   GET    /products                    the shop's pieces → { initialized, products }
-//   POST   /admin/products              add a piece (its id is made from the name)
-//   PUT    /admin/products/:id          change a piece
-//   DELETE /admin/products/:id          delete a piece
-//   POST   /admin/products/init         set up the list the first time (the original pieces)
-//   POST   /admin/products/reset        delete the list: the website shows the original pieces again
-// Until the list is set up (`initialized` false), the website shows its original pieces.
 import { Router } from 'express';
 import { z } from 'zod';
 import { requireAdmin } from '../auth/admin.js';
@@ -17,7 +9,6 @@ const router = Router();
 const text = (max) => z.string().trim().max(max);
 const mediaRef = z.string().trim().min(1).max(2000);
 
-// What the admin can save. Unknown fields are dropped.
 export const productSchema = z.object({
   id: z.string().trim().max(80).optional(),
   name: text(200).min(1),
@@ -45,7 +36,6 @@ export const productSchema = z.object({
     .nullish(),
 });
 
-// Empty optional fields are removed rather than saved as null.
 const clean = (p) => Object.fromEntries(Object.entries(p).filter(([, v]) => v !== null && v !== undefined && v !== ''));
 
 export const slugify = (name) =>
@@ -69,7 +59,6 @@ export const productList = async () => (await Product.find().sort({ position: 1,
 const invalid = (res, error) =>
   res.status(400).json({ error: 'Please check the product.', fields: z.flattenError(error).fieldErrors });
 
-// Replaces the whole list (used to set it up, and by the import from a browser).
 export async function replaceCatalog(products) {
   await Product.deleteMany({});
   if (products.length) {
@@ -109,7 +98,7 @@ router.post('/admin/products', async (req, res) => {
   const product = await Product.create({
     ...clean(parsed.data),
     id: await uniqueId(parsed.data.name),
-    position: (first?.position ?? 0) - 1, // new pieces come first
+    position: (first?.position ?? 0) - 1,
   });
   res.status(201).json({ product: product.toPublic(), products: await productList() });
 });
@@ -120,7 +109,6 @@ router.put('/admin/products/:id', async (req, res) => {
   const parsed = productSchema.safeParse(req.body);
   if (!parsed.success) return invalid(res, parsed.error);
   const data = { ...parsed.data, id: product.id };
-  // Replace the piece's fields: anything left out (e.g. a removed discount) is removed.
   const keep = { _id: product._id, id: product.id, position: product.position, createdAt: product.createdAt };
   await Product.replaceOne({ _id: product._id }, { ...clean(data), ...keep });
   const saved = await Product.findById(product._id);

@@ -17,7 +17,6 @@ const SORTS = {
 export default function Collections() {
   const { t } = useI18n();
   const { category } = useParams();
-  // /collections/sale: every discounted piece.
   const isSale = category === 'sale';
   const current = category && !isSale ? getCategory(category) : null;
   const [sort, setSort] = useState('featured');

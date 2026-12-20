@@ -18,7 +18,7 @@ import EmailsInput from '../EmailsInput.jsx';
 import { ConnectServer } from './Coupons.jsx';
 
 const EMPTY = {
-  forWhom: 'chosen', // 'chosen' customers only, or 'everyone'
+  forWhom: 'chosen',
   customers: [],
   type: 'percent',
   value: '',
@@ -28,7 +28,6 @@ const EMPTY = {
   oncePerCustomer: true,
   active: true,
   note: '',
-  // Only when creating a coupon for chosen customers:
   emailNow: true,
   lang: 'sq',
   message: '',
@@ -76,7 +75,6 @@ export default function CouponForm() {
       </>
     );
   if (id && !existing) return <Back title={loading ? 'Loading…' : 'Coupon not found'} />;
-  // A new key once loaded, so the form starts from the coupon's values.
   return <Form key={existing?.id ?? 'new'} existing={existing} replace={replace} />;
 }
 

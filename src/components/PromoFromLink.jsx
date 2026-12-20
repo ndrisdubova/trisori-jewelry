@@ -4,8 +4,6 @@ import { rememberPromo } from '../lib/coupons.js';
 import { useToast } from '../context/ToastContext.jsx';
 import { useI18n } from '../i18n/index.jsx';
 
-// A link with ?promo=CODE (the "Shop now" button in a discount email): the code is remembered
-// and applied at checkout, and taken out of the address so it isn't shared by accident.
 export default function PromoFromLink() {
   const [params, setParams] = useSearchParams();
   const code = params.get('promo')?.trim();

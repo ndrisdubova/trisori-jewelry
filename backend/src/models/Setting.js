@@ -1,5 +1,3 @@
-// Store-wide settings, one document per setting: maintenance (true/false) and
-// catalogInitialized (whether the product list has been set up in the database).
 import mongoose from 'mongoose';
 
 const settingSchema = new mongoose.Schema({

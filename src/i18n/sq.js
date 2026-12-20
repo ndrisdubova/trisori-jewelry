@@ -1,7 +1,4 @@
-// Albanian (Shqip). Each English sentence used on the website → its Albanian.
-// Keep the {placeholders} exactly as they are. Missing sentences show in English.
 export default {
-  // Navigation and shared
   Collections: 'Koleksionet',
   'Collections.': 'Koleksionet.',
   'Shop Collections': 'Bli nga koleksionet',
@@ -49,7 +46,6 @@ export default {
   'Gold & silver, beautifully simple.': 'Ar dhe argjend, thjesht të bukura.',
   '{date} at {time}': '{date}, ora {time}',
 
-  // Page titles
   'Back soon': 'Kthehemi së shpejti',
   'Page not found': 'Faqja nuk u gjet',
   'Create account': 'Krijo llogari',
@@ -57,7 +53,6 @@ export default {
   Checkout: 'Arka',
   'Order #{id}': 'Porosia #{id}',
 
-  // Footer and newsletter
   'Get in touch': 'Na shkruani',
   'All rights reserved.': 'Të gjitha të drejtat e rezervuara.',
   Newsletter: 'Buletini',
@@ -76,7 +71,6 @@ export default {
   '10:00 – 19:00': '10:00 – 19:00',
   '10:00 – 18:00': '10:00 – 18:00',
 
-  // Categories
   Rings: 'Unaza',
   'Bands, twists and sculpted rings.': 'Unaza të thjeshta, të përdredhura dhe skulpturore.',
   Necklaces: 'Gjerdanë',
@@ -90,7 +84,6 @@ export default {
   New: 'E re',
   Bestseller: 'Më e shitur',
 
-  // Home
   'Layered in light.': 'Shtresa drite.',
   'Fine jewelry, beautifully simple. Pieces made to be worn every day and treasured for a lifetime.':
     'Bizhuteri të çmuara, thjesht të bukura. Stoli për t’u mbajtur çdo ditë dhe për t’u ruajtur gjithë jetën.',
@@ -132,12 +125,9 @@ export default {
   'Ask us anything about a piece, sizing or caring for your jewelry.':
     'Na pyesni për një stoli, për masat ose për kujdesin ndaj bizhuterive tuaja.',
 
-
-  // Counts
   '1 piece': '1 stoli',
   '{n} pieces': '{n} stoli',
 
-  // Collections
   'Rings, necklaces, earrings and bracelets, made to be treasured.':
     'Unaza, gjerdanë, vathë dhe byzylykë, për t’u çmuar.',
   Categories: 'Kategoritë',
@@ -147,13 +137,11 @@ export default {
   'Price: low to high': 'Çmimi: nga më i ulëti',
   'Price: high to low': 'Çmimi: nga më i larti',
 
-  // Piece page
   Quantity: 'Sasia',
   'Decrease quantity': 'Ul sasinë',
   'Increase quantity': 'Rrit sasinë',
   'Added to bag': 'U shtua në shportë',
 
-  // Stock
   'Sold out': 'E shitur',
   'Only 1 left': 'Ka mbetur vetëm 1',
   'Only {n} left': 'Kanë mbetur vetëm {n}',
@@ -184,7 +172,6 @@ export default {
   '{piece}, photo {n}': '{piece}, foto {n}',
   'Video of the {piece}': 'Video e stolisë {piece}',
 
-  // Personalization
   'Your engraving': 'Gdhendja juaj',
   'Your name or number': 'Emri ose numri juaj',
   Font: 'Shkronjat',
@@ -200,7 +187,6 @@ export default {
   'Type what you would like engraved.': 'Shkruani çfarë dëshironi të gdhendet.',
   'Type the name or number you would like on your piece.': 'Shkruani emrin ose numrin që dëshironi në stoli.',
 
-  // Bag
   'Your bag.': 'Shporta juaj.',
   'Free delivery': 'Dërgesë falas',
   'Your bag is empty.': 'Shporta juaj është bosh.',
@@ -215,7 +201,6 @@ export default {
   'Pay in cash when your order arrives. Have a promo code? Add it at checkout.':
     'Paguani me para në dorë kur të mbërrijë porosia. Keni kod promocional? Shtojeni te arka.',
 
-  // Checkout
   'Checkout.': 'Arka.',
   '(optional)': '(opsionale)',
   'Nothing to check out.': 'Nuk ka asgjë për të paguar.',
@@ -279,7 +264,6 @@ export default {
   'Skip to content': 'Kalo te përmbajtja',
   'Please sign in to place an order.': 'Ju lutemi hyni në llogari për të bërë një porosi.',
 
-  // Answers from the server
   'Your account couldn’t be created. Please try again.': 'Llogaria juaj nuk u krijua dot. Ju lutemi provoni përsëri.',
   'Too many attempts. Please wait 15 minutes and try again.': 'Shumë përpjekje. Prisni 15 minuta dhe provoni përsëri.',
   'A piece in your order is no longer available.': 'Një stoli në porosinë tuaj nuk është më e disponueshme.',
@@ -287,7 +271,6 @@ export default {
     'Nuk e dërguam dot porosinë tuaj. Kontrolloni lidhjen dhe provoni përsëri.',
   'Something went wrong. Please try again.': 'Diçka shkoi keq. Ju lutemi provoni përsëri.',
 
-  // Discounted pieces
   Now: 'Tani',
   Was: 'Më parë',
   Sale: 'Zbritje',
@@ -295,7 +278,6 @@ export default {
   'Nothing is on sale right now. Have a look at the collections.':
     'Për momentin nuk ka ulje. Hidhini një sy koleksioneve.',
 
-  // Order complete
   'Thank you.': 'Faleminderit.',
   'Thank you, {name}.': 'Faleminderit, {name}.',
   'Your order has been placed.': 'Porosia juaj u krye.',
@@ -305,7 +287,6 @@ export default {
   'Track Order': 'Ndiq porosinë',
   'Continue Shopping': 'Vazhdo blerjet',
 
-  // Orders and tracking
   'Track your orders and see everything you’ve bought.': 'Ndiqni porositë dhe shikoni gjithçka që keni blerë.',
   'Track an order, e.g. TR482913': 'Ndiqni një porosi, p.sh. TR482913',
   Track: 'Ndiq',
@@ -345,7 +326,6 @@ export default {
   'Paid in cash. Enjoy your Trisori jewelry.': 'U pagua me para në dorë. Gëzojini bizhuteritë Trisori.',
   Cancelled: 'U anulua',
 
-  // Account
   'Edit profile': 'Ndrysho profilin',
   'Profile updated': 'Profili u përditësua',
   Cancel: 'Anulo',
@@ -372,7 +352,6 @@ export default {
   'You are not signed in.': 'Nuk keni hyrë në llogari.',
   'Account not found.': 'Llogaria nuk u gjet.',
 
-  // Sign in / sign up
   'Welcome back.': 'Mirë se u kthyet.',
   'Sign in to shop, check out and track your orders.': 'Hyni për të blerë, për të paguar dhe për të ndjekur porositë.',
   Password: 'Fjalëkalimi',
@@ -399,7 +378,6 @@ export default {
   'Hide password': 'Fshih fjalëkalimin',
   'Show password': 'Shfaq fjalëkalimin',
 
-  // About
   'Jewelry that feels like you.': 'Bizhuteri që ju ngjajnë.',
   'Trisori creates fine jewelry that is simple, considered and made to be worn every day.':
     'Trisori krijon bizhuteri të çmuara, të thjeshta, të menduara mirë dhe për t’u mbajtur çdo ditë.',
@@ -428,7 +406,6 @@ export default {
   'Bring your Trisori jewelry back to us whenever it needs a little love. We will clean, check and polish it, free of charge, for as long as you own it.':
     'Sillini bizhuteritë Trisori te ne sa herë kanë nevojë për pak kujdes. Do t’i pastrojmë, kontrollojmë dhe lustrojmë falas, për sa kohë t’i keni.',
 
-  // Contact
   'Contact us.': 'Na kontaktoni.',
   'Questions about a piece, sizing or caring for your jewelry? We’d love to hear from you.':
     'Keni pyetje për një stoli, për masat ose për kujdesin ndaj bizhuterive? Do të na gëzonte t’ju dëgjonim.',
@@ -461,7 +438,6 @@ export default {
   'Your message couldn’t be sent. Please try again, or call or email us.':
     'Mesazhi nuk u dërgua dot. Provoni sërish, ose na telefononi apo na shkruani me email.',
 
-  // 404 and maintenance
   'This page has slipped away.': 'Kjo faqe na ka ikur.',
   'The page you’re looking for doesn’t exist or has moved.': 'Faqja që kërkoni nuk ekziston ose është zhvendosur.',
   'Back to home': 'Kthehu në kryefaqe',

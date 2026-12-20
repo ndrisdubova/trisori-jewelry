@@ -3,7 +3,6 @@ import MediaImg, { MediaVideo } from './MediaImg.jsx';
 import { productMedia } from '../lib/media.js';
 import { useI18n } from '../i18n/index.jsx';
 
-// A piece's photos and video, with thumbnails to switch between them.
 const galleryItems = (product) => productMedia(product);
 
 export default function ProductGallery({ product, selected, onSelect, mainRef }) {

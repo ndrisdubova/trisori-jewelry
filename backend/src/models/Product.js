@@ -1,7 +1,3 @@
-// A piece in the shop. `id` is the readable id used in links (/piece/<id>). `position` keeps the
-// admin's order (new pieces first). Other fields are as the website uses them (see src/data/products.js
-// in the website): name, category, price, regularPrice, stock, material, metal, tag, image, gallery,
-// video, description, the Albanian fields (name_sq…) and personalize.
 import mongoose from 'mongoose';
 
 const productSchema = new mongoose.Schema(
@@ -17,9 +13,7 @@ const productSchema = new mongoose.Schema(
   { strict: false, timestamps: true, minimize: true }
 );
 
-// As the website wants it: no Mongo fields.
 productSchema.methods.toPublic = function toPublic() {
-  // eslint-disable-next-line no-unused-vars
   const { _id, __v, position, createdAt, updatedAt, ...rest } = this.toObject();
   return rest;
 };

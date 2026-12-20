@@ -1,4 +1,3 @@
-// Password hashing with scrypt (built into Node). Stored as "scrypt$<salt hex>$<hash hex>".
 import { randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
 

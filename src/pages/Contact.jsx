@@ -37,10 +37,10 @@ export default function Contact() {
     reason: REASONS[0],
     piece: initialPiece,
     message: '',
-    website: '', // hidden spam trap: people never see it, bots fill it in
+    website: '',
   });
   const [errors, setErrors] = useState({});
-  const [status, setStatus] = useState('idle'); // idle | sending | sent | error
+  const [status, setStatus] = useState('idle');
   const [sendError, setSendError] = useState('');
 
   const set = (key) => (e) => {
@@ -61,7 +61,7 @@ export default function Contact() {
       return;
     }
     if (form.website) {
-      setStatus('sent'); // a bot filled the trap: quietly drop it
+      setStatus('sent');
       return;
     }
     setStatus('sending');

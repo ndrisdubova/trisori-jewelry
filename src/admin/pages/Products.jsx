@@ -11,7 +11,6 @@ import { money } from '../format.js';
 const DEFAULT_PERSONALIZE = { style: 'nameplate', wear: 'necklace', maxLength: 30, sample: 'Sofia' };
 
 export default function Products() {
-  // Names and materials as customers see them (in Albanian).
   const raw = useRawProducts();
   const products = useMemo(() => raw.map((p) => localize(p, 'sq')), [raw]);
   const { showToast } = useToast();
@@ -144,7 +143,7 @@ export default function Products() {
           confirmLabel="Delete"
           danger
           onConfirm={async () => {
-            await deleteProduct(deleting.id); // an error stays in the dialog
+            await deleteProduct(deleting.id);
             showToast(`${deleting.name} deleted`);
           }}
           onClose={() => setDeleting(null)}

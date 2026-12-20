@@ -19,13 +19,8 @@ import { generateOrderId, withStatus } from '../lib/orders.js';
 import { itemKey, lineKey } from '../lib/personalize.js';
 import { isAdminEmail } from '../admin/auth.js';
 
-// Bag, orders and saved address. The bag is kept in this browser. With the server, orders are
-// placed there (it checks prices and stock and keeps them in the database) and this browser
-// keeps a copy; without it, orders are kept in this browser.
 const StoreContext = createContext(null);
 
-// The most bag line `key` can hold: for a counted piece, what's left after the bag's other
-// lines of the same piece (the same piece with different words makes separate lines).
 function lineMax(cart, product, key) {
   if (!isTracked(product)) return MAX_PER_ORDER;
   const others = cart
@@ -48,9 +43,8 @@ export function StoreProvider({ children }) {
   const { user } = useAuth();
   const owner = user?.email ?? GUEST;
   const [state, setState] = useState(() => loadFor(owner));
-  const products = useProducts(); // the bag follows the live catalogue (price changes, removed pieces)
+  const products = useProducts();
 
-  // Pick up changes made elsewhere in this browser, e.g. the admin updating an order's status.
   useEffect(
     () =>
       subscribe((e) => {
@@ -62,19 +56,17 @@ export function StoreProvider({ children }) {
     [owner]
   );
 
-  // With the server: the customer's orders, fresh each visit (the admin may have changed a status).
   useEffect(() => {
     if (!ONLINE || owner === GUEST || isAdminEmail(owner)) return;
     let alive = true;
     api('/orders/mine', { customer: true })
       .then(({ orders }) => alive && write(KEYS.orders(owner), orders))
-      .catch(() => {}); // offline: the last copy stays
+      .catch(() => {});
     return () => {
       alive = false;
     };
   }, [owner]);
 
-  // Switch to the right person's data when someone signs in or out.
   if (state.owner !== owner) setState(loadFor(owner));
 
   const updateCart = useCallback((fn) => {
@@ -85,8 +77,6 @@ export function StoreProvider({ children }) {
     });
   }, []);
 
-  // `personalization` ({ text, font }) is only for personalized pieces. Each bag line has a `key`:
-  // the same piece with different words or fonts makes separate lines.
   const addToCart = useCallback(
     (productId, qty = 1, personalization = null) =>
       updateCart((cart) => {
@@ -119,7 +109,6 @@ export function StoreProvider({ children }) {
     [updateCart]
   );
 
-  // Keeps a placed or changed order (from the server) in this browser.
   const keepOrder = useCallback((order, { fromCart = false, address } = {}) => {
     setState((s) => {
       const orders = [order, ...s.orders.filter((o) => o.id !== order.id)].sort((a, b) => b.createdAt - a.createdAt);
@@ -131,8 +120,6 @@ export function StoreProvider({ children }) {
     });
   }, []);
 
-  // items: [{ productId, qty, personalization? }]. Prices are copied into the order when it is placed.
-  // Throws with `short` (pieces there aren't enough of) or `couponProblem` (the code can't be used).
   const placeOrder = useCallback(
     async ({ items, address, coupon, fromCart }) => {
       if (state.owner === GUEST) throw new Error('Please sign in to place an order.');
@@ -151,7 +138,7 @@ export function StoreProvider({ children }) {
           if (why?.reason === 'missing') throw new Error('A piece in your order is no longer available.');
           throw new Error('We couldn’t place your order. Please check your connection and try again.', { cause: err });
         } finally {
-          refreshCatalog().catch(() => {}); // stock has changed
+          refreshCatalog().catch(() => {});
         }
         keepOrder(order, { fromCart, address });
         return order;
@@ -172,7 +159,6 @@ export function StoreProvider({ children }) {
           );
         })
         .filter(Boolean);
-      // Throws, placing nothing, if someone else bought the last pieces meanwhile.
       takeStock(lines);
       const subtotal = lines.reduce((sum, l) => sum + l.price * l.qty, 0);
       const discount = computeDiscount(coupon, subtotal);
@@ -232,9 +218,7 @@ export function StoreProvider({ children }) {
   const value = useMemo(() => {
     const lines = state.cart
       .map((i) => ({ ...i, key: itemKey(i), product: products.find((p) => p.id === i.productId) }))
-      // A personalized piece without its words can't be made, so it is left out.
       .filter((i) => i.product && (!i.product.personalize || i.personalization));
-    // Fit each line to the stock left, in bag order. Lines with nothing left can't be checked out.
     const used = new Map();
     const fitted = lines.map((i) => {
       const left = isTracked(i.product) ? i.product.stock - (used.get(i.product.id) ?? 0) : MAX_PER_ORDER;
@@ -248,7 +232,6 @@ export function StoreProvider({ children }) {
     return {
       cartItems,
       unavailableItems: fitted.filter((i) => i.qty === 0),
-      // How many more of a piece (with these words) can go in the bag.
       roomFor: (product, personalization = null) => {
         const key = lineKey(product.id, personalization);
         const inLine = fitted.find((i) => i.key === key)?.qty ?? 0;
@@ -270,7 +253,6 @@ export function StoreProvider({ children }) {
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
 }
 
-// eslint-disable-next-line react-refresh/only-export-components
 export function useStore() {
   const ctx = useContext(StoreContext);
   if (!ctx) throw new Error('useStore must be used inside <StoreProvider>');

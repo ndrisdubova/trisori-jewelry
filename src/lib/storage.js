@@ -1,5 +1,3 @@
-// Thin wrapper around localStorage. Until the admin side exists, accounts, bags and
-// orders are kept in the visitor's browser.
 export function load(key, fallback) {
   try {
     const raw = localStorage.getItem(key);
@@ -23,6 +21,5 @@ export function remove(key) {
   try {
     localStorage.removeItem(key);
   } catch {
-    // ignore
   }
 }

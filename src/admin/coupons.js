@@ -1,4 +1,3 @@
-// Coupons in the admin: kept on the server (database), so every customer's checkout sees them.
 import { useCallback, useEffect, useState } from 'react';
 import { adminApi, useServerToken } from './server.js';
 import { money } from './format.js';
@@ -10,11 +9,9 @@ export const createCoupon = async (data) => (await adminApi('/admin/coupons', { 
 export const updateCoupon = async (id, data) =>
   (await adminApi(`/admin/coupons/${id}`, { method: 'PATCH', body: data })).coupon;
 export const deleteCoupon = (id) => adminApi(`/admin/coupons/${id}`, { method: 'DELETE' });
-// → { sent: [emails], failed: [emails], coupon }
 export const sendCoupon = (id, { emails, lang, message }) =>
   adminApi(`/admin/coupons/${id}/send`, { method: 'POST', body: { emails, lang, message } });
 
-// All coupons, reloading when the admin connects to the server.
 export function useCoupons() {
   const token = useServerToken();
   const [state, setState] = useState({ coupons: [], loading: true, error: '' });
@@ -33,7 +30,6 @@ export function useCoupons() {
     reload();
   }, [reload]);
 
-  // After a change, put the server's copy in the list without reloading everything.
   const replace = useCallback(
     (coupon) =>
       setState((s) => ({
@@ -49,7 +45,6 @@ export function useCoupons() {
   return { ...state, connected: Boolean(token), reload, replace, drop };
 }
 
-// "15% off · orders over €100"
 export function describe(c) {
   const off = c.type === 'percent' ? `${c.value}% off` : `${money(c.value)} off`;
   return c.minSubtotal > 0 ? `${off} · orders over ${money(c.minSubtotal)}` : off;
@@ -57,8 +52,6 @@ export function describe(c) {
 
 export const isExpired = (c) => Boolean(c.expiresAt && c.expiresAt < Date.now());
 
-// Customers the admin may want to pick: customer accounts and newsletter sign-ups.
-// (The admin can also type any email.)
 export function knownCustomers() {
   const people = new Map();
   for (const u of getCustomers()) people.set(u.email.toLowerCase(), u.name || '');
@@ -69,7 +62,6 @@ export function knownCustomers() {
   return [...people].map(([email, name]) => ({ email, name })).sort((a, b) => a.email.localeCompare(b.email));
 }
 
-// The end date as the date input shows it (yyyy-mm-dd, local), and back (the end of that day).
 export const toDateInput = (ts) => {
   if (!ts) return '';
   const d = new Date(ts);

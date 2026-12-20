@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { DatabaseZap } from 'lucide-react';
 import { useToast } from '../context/ToastContext.jsx';
 import { ONLINE } from '../lib/db.js';
@@ -10,15 +10,13 @@ import { dateTime } from './format.js';
 
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
-// "Copy this browser's data to the database". `reminder`: the dashboard's version, shown only
-// until it is done (or dismissed); otherwise the Settings card.
 export default function CopyToDatabase({ reminder = false }) {
   const { showToast } = useToast();
   const connected = Boolean(useServerToken());
   const copied = useCopiedAt();
   const [confirming, setConfirming] = useState(false);
   const [progress, setProgress] = useState('');
-  const summary = useMemo(() => localSummary(), [copied]); // eslint-disable-line react-hooks/exhaustive-deps
+  const summary = localSummary();
 
   if (!ONLINE || !connected) return null;
   const any = hasLocalData();
@@ -89,7 +87,6 @@ export default function CopyToDatabase({ reminder = false }) {
           }
           confirmLabel="Copy"
           onConfirm={() => {
-            // The dialog closes; progress shows on the card.
             run().catch((err) => showToast(`Couldn’t copy: ${err.message}`));
           }}
           onClose={() => setConfirming(false)}

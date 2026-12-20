@@ -1,8 +1,3 @@
-// Customer accounts (and the admin's sign-in on the website's normal sign-in page):
-//   POST  /api/auth/signup   { name, email, password } → { token, expiresAt, user }
-//   POST  /api/auth/login    { email, password }       → { token, expiresAt, user, role }
-//   GET   /api/auth/me                                  → { user, address }
-//   PATCH /api/auth/me       { name, photo }           → { user }
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { Router } from 'express';
 import { rateLimit } from 'express-rate-limit';
@@ -22,8 +17,6 @@ import { MAX_FAILS, clearFails, lockedFor, recordFail } from '../models/LoginGua
 
 const router = Router();
 
-// Per account: 4 wrong passwords in a row lock it for 5 minutes (models/LoginGuard.js).
-// Per visitor, as well: at most 30 wrong passwords per 15 minutes, whichever accounts they try.
 const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 30,
@@ -48,7 +41,6 @@ const signupSchema = z.object({
 });
 const loginSchema = z.object({ email, password: z.string().min(1).max(200) });
 
-// A profile photo: a small JPEG data URL (the website makes them about 30 KB).
 const photo = z
   .string()
   .max(400_000)
@@ -56,7 +48,6 @@ const photo = z
   .nullable();
 const profileSchema = z.object({ name: z.string().trim().min(1).max(120), photo: photo.optional() });
 
-// The admin's profile (name, photo) lives in the users collection too, without a password.
 export async function adminProfile() {
   return (
     (await User.findOne({ email: env.adminEmail })) ??
@@ -64,7 +55,6 @@ export async function adminProfile() {
   );
 }
 
-// A password copied from a browser account: salted SHA-256, as the website used to make it.
 function legacyMatches(user, password) {
   if (!user.legacy?.salt || !user.legacy?.hash) return false;
   const actual = Buffer.from(createHash('sha256').update(`${user.legacy.salt}:${password}`, 'utf8').digest('hex'));
@@ -104,7 +94,6 @@ router.post('/login', loginLimiter, async (req, res) => {
 
   const minutes = await lockedFor(address);
   if (minutes) return locked(res, minutes);
-  // Unknown emails count too, so trying doesn't reveal which emails have accounts.
   const wrong = async () => {
     const nowLocked = await recordFail(address);
     if (nowLocked) return locked(res, nowLocked);
@@ -124,7 +113,6 @@ router.post('/login', loginLimiter, async (req, res) => {
   if (user.passwordHash) {
     if (!(await verifyPassword(password, user.passwordHash))) return wrong();
   } else if (legacyMatches(user, password)) {
-    // Upgrade the copied password to scrypt now that we know it.
     user.passwordHash = await hashPassword(password);
     user.legacy = undefined;
     await user.save();

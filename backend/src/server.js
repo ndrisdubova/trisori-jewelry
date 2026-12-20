@@ -1,4 +1,3 @@
-// Starts the API: connects to MongoDB, then listens for requests.
 import { env } from './config/env.js';
 import { connectDB, disconnectDB } from './config/db.js';
 import { verifyMailer } from './mail/mailer.js';
@@ -19,7 +18,6 @@ async function start() {
     console.log(`Trisori API on http://localhost:${env.port} (${env.nodeEnv})`);
   });
 
-  // Finish open requests and close the database before stopping (Ctrl+C, or the host restarting).
   const shutdown = (signal) => {
     console.log(`${signal}: shutting down`);
     server.close(async () => {

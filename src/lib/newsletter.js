@@ -1,5 +1,3 @@
-// Newsletter sign-ups (Admin → Newsletter). With the server they are saved in the database;
-// without it, in this browser.
 import { EMAIL_RE } from './format.js';
 import { ONLINE, dataKey, read, write } from './db.js';
 import { api } from './api.js';
@@ -11,7 +9,6 @@ const NONE = [];
 export const NEWSLETTER_KEY = KEY;
 export const getSubscribers = () => read(KEY, NONE);
 
-// Returns 'subscribed' or 'already'. Throws with a message for an invalid email.
 export async function subscribe(email, source = 'footer') {
   const clean = email.trim().toLowerCase();
   if (!EMAIL_RE.test(clean)) throw new Error('Please enter a valid email address.');

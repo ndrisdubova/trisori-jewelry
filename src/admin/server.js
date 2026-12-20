@@ -1,6 +1,3 @@
-// The admin's connection to the server (the backend folder). The admin password is checked there
-// too, and the server gives back a token (valid 8 hours) that admin requests carry. It is fetched
-// when the admin signs in; if the server was down then, the Coupons page asks for the password again.
 import { ApiError, api, apiAvailable } from '../lib/api.js';
 import { read, useStored, write } from '../lib/db.js';
 
@@ -19,7 +16,6 @@ export const forgetServer = () => {
   if (read(TOKEN_KEY, null)) write(TOKEN_KEY, undefined);
 };
 
-// Signs the admin in on the server. Throws with the server's message (wrong password, locked...).
 export async function connectServer(password, { signal } = {}) {
   try {
     const { token, expiresAt } = await api('/admin/login', { method: 'POST', body: { password }, signal });
@@ -30,8 +26,6 @@ export async function connectServer(password, { signal } = {}) {
   }
 }
 
-// An admin request. A rejected token (expired, or the server's secret changed) is forgotten,
-// so the page shows the password form again.
 export async function adminApi(path, options = {}) {
   const token = serverToken();
   if (!token) throw new ApiError('Please sign in again.', 401, {});

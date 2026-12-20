@@ -1,4 +1,3 @@
-// A message from the website's contact form.
 import mongoose from 'mongoose';
 
 const messageSchema = new mongoose.Schema({
@@ -10,11 +9,10 @@ const messageSchema = new mongoose.Schema({
   message: String,
   page: { type: String, default: '' },
   read: { type: Boolean, default: false },
-  sentAt: { type: String, required: true }, // ISO date, as the website has always sent it
+  sentAt: { type: String, required: true },
 });
 
 messageSchema.methods.toPublic = function toPublic() {
-  // eslint-disable-next-line no-unused-vars
   const { _id, __v, ...rest } = this.toObject();
   return { id: String(_id), ...rest };
 };

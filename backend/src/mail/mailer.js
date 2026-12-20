@@ -1,6 +1,3 @@
-// Sends email through SMTP (any provider: Gmail, Resend, Brevo, your domain's host...).
-// Without SMTP settings nothing is sent: each email is saved as an .html file in
-// backend/mail-previews so you can open it and see exactly what would arrive.
 import { mkdir, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import nodemailer from 'nodemailer';
@@ -25,7 +22,6 @@ async function savePreview({ to, subject, html }) {
   await mkdir(PREVIEW_DIR, { recursive: true });
   const stamp = new Date().toISOString().replace(/[:.]/g, '-');
   const slug = subject.replace(/[^\p{L}\p{N}]+/gu, '-').slice(0, 60);
-  // The recipient is in the name too: several emails can be saved within the same millisecond.
   const who = String(to).replace(/[^\p{L}\p{N}]+/gu, '-').slice(0, 40);
   const file = `${PREVIEW_DIR}${stamp}-${slug}-${who}.html`;
   const header = `<!-- To: ${to} | Subject: ${subject} -->\n`;
@@ -34,14 +30,12 @@ async function savePreview({ to, subject, html }) {
   return { preview: file };
 }
 
-// { to, subject, html, text, replyTo }
 export async function sendMail(message) {
   if (mailMode() === 'preview') return savePreview(message);
   const info = await getTransport().sendMail({ from: env.mailFrom, ...message });
   return { messageId: info.messageId };
 }
 
-// Checks the SMTP login at start-up, so a wrong password shows up right away.
 export async function verifyMailer() {
   if (mailMode() === 'preview') {
     console.warn('Email: no SMTP settings, emails are saved in backend/mail-previews instead of sent.');

@@ -1,5 +1,3 @@
-// Albanian names, materials and descriptions for the starting pieces.
-// Pieces added in the admin carry their own Albanian fields (name_sq, material_sq, description_sq).
 const GOLD18 = 'Ar i verdhë 18k';
 const GOLD14 = 'Ar i verdhë 14k';
 const SILVER = 'Argjend sterling';

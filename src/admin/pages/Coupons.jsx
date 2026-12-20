@@ -213,7 +213,6 @@ export default function Coupons() {
   );
 }
 
-// When the admin isn't signed in on the server (it was off at sign-in, or 8 hours have passed).
 export function ConnectServer({ onConnected }) {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -247,13 +246,11 @@ export function ConnectServer({ onConnected }) {
   );
 }
 
-// Emails a coupon. A personal coupon goes to its own customers (all ticked to start with);
-// a coupon for everyone goes to the emails the admin types.
 export function SendDialog({ coupon, onClose, onSent }) {
   const id = useId();
   const personal = coupon.customers.length > 0;
   const [picked, setPicked] = useState(() => (personal ? coupon.customers : []));
-  const lang = 'sq'; // customers get the email in Albanian
+  const lang = 'sq';
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);

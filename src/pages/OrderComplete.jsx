@@ -10,7 +10,6 @@ import { useI18n } from '../i18n/index.jsx';
 
 const COLORS = ['#b08d57', '#d9bd8c', '#c0c0c6', '#e8e8ed', '#8c6d3f', '#1d1d1f'];
 
-// A fixed, organic-looking burst of gold and silver sparks.
 const PARTICLES = Array.from({ length: 22 }, (_, i) => {
   const angle = (i / 22) * Math.PI * 2 + (i % 3) * 0.13;
   const distance = 110 + ((i * 37) % 70);

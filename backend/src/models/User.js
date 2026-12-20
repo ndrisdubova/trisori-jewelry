@@ -1,6 +1,3 @@
-// A customer account (or the admin's profile: role 'admin', whose password is in .env, not here).
-// Passwords are kept as scrypt hashes. Accounts copied from a browser keep their old salted
-// SHA-256 hash (`legacy`) until the customer next signs in, when it is replaced by scrypt.
 import mongoose from 'mongoose';
 
 const opts = { _id: false };
@@ -16,7 +13,7 @@ const userSchema = new mongoose.Schema({
   role: { type: String, enum: ['customer', 'admin'], default: 'customer' },
   passwordHash: { type: String, default: null },
   legacy: { type: legacySchema, default: undefined },
-  photo: { type: String, default: null }, // a small JPEG as a data URL
+  photo: { type: String, default: null },
   address: { type: addressSchema, default: null },
   createdAt: { type: Number, default: () => Date.now() },
 });

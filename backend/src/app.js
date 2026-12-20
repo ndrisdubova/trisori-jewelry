@@ -1,4 +1,3 @@
-// The Express app: middleware and routes. Started by server.js.
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
@@ -19,9 +18,8 @@ import { errorHandler, notFound } from './middleware/errors.js';
 const app = express();
 
 app.disable('x-powered-by');
-app.set('trust proxy', 1); // behind one proxy (the host's), so req.ip is the visitor's address
+app.set('trust proxy', 1);
 
-// Photos and videos are shown on the website, which may be on another address than the API.
 app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
 app.use(
   cors({
@@ -30,7 +28,6 @@ app.use(
   })
 );
 
-// Uploads and the one-time import read their own (larger) bodies, so they come before the 1 MB limit.
 app.use('/api', mediaRouter);
 app.use('/api', importRouter);
 

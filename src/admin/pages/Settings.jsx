@@ -10,7 +10,7 @@ import CopyToDatabase from '../CopyToDatabase.jsx';
 export default function Settings() {
   const { adminTheme, maintenance } = useSettings();
   const { showToast } = useToast();
-  const [dialog, setDialog] = useState(null); // 'maintenance' | 'restore'
+  const [dialog, setDialog] = useState(null);
 
   return (
     <>
@@ -90,11 +90,11 @@ export default function Settings() {
           input={{ label: 'Maintenance password', type: 'password' }}
           onConfirm={async (password) => {
             try {
-              await verifyMaintenancePassword(password); // locks after too many wrong passwords
+              await verifyMaintenancePassword(password);
             } catch (err) {
               throw new Error(err.message.replace(/\{(\w+)\}/g, (m, k) => err.vars?.[k] ?? m), { cause: err });
             }
-            await updateSettings({ maintenance: !maintenance }); // an error stays in the dialog
+            await updateSettings({ maintenance: !maintenance });
             showToast(maintenance ? 'Maintenance mode is off' : 'Maintenance mode is on');
           }}
           onClose={() => setDialog(null)}

@@ -1,6 +1,3 @@
-// Copies what this browser saved before the database existed (products, orders, messages,
-// newsletter sign-ups, customer accounts, the admin's profile) into the database.
-// Admin → Settings → Database, and a reminder on the dashboard until it is done.
 import { keysWithPrefix, read, useStored, write } from '../lib/db.js';
 import { isMediaRef, readLocalMedia, uploadMedia } from '../lib/media.js';
 import { startingProducts } from '../lib/catalog.js';
@@ -10,7 +7,6 @@ import { refreshAdminData } from './data.js';
 
 const DONE_KEY = 'trisori:copied-to-database';
 
-// The keys the website used before the server (see dataKey in lib/db.js).
 function localData() {
   const users = read('trisori:users', {}) ?? {};
   const orders = keysWithPrefix('trisori:orders:').flatMap((key) => {
@@ -18,7 +14,7 @@ function localData() {
     return (read(key, []) ?? []).map((o) => ({ ...o, customer: { email, name: users[email]?.name ?? email } }));
   });
   return {
-    products: read('trisori:catalog', null), // null: the original pieces were never changed
+    products: read('trisori:catalog', null),
     orders,
     messages: read('trisori:messages', []) ?? [],
     subscribers: read('trisori:newsletter', []) ?? [],
@@ -44,12 +40,9 @@ export const hasLocalData = () => {
   return s.customProducts || s.orders + s.messages + s.subscribers + s.users > 0;
 };
 
-// When this browser's data was copied (-1: the admin chose not to), or null.
 export const useCopiedAt = () => useStored(DONE_KEY, null);
 export const dismissCopy = () => write(DONE_KEY, -1);
 
-// Photos and videos uploaded in this browser go to the server first; products and orders then
-// point to the server's copy.
 async function uploadAll(refs, onProgress) {
   const map = new Map();
   const list = [...new Set(refs.filter(isMediaRef))];
@@ -61,8 +54,6 @@ async function uploadAll(refs, onProgress) {
   return map;
 }
 
-// `initialized`: whether the database already has a product list (then products are only sent
-// when this browser has its own list).
 export async function copyToDatabase({ initialized, onProgress } = {}) {
   const d = localData();
   const mediaRefs = [
@@ -71,7 +62,6 @@ export async function copyToDatabase({ initialized, onProgress } = {}) {
   ].filter(Boolean);
   const media = await uploadAll(mediaRefs, onProgress);
   const swap = (ref) => (ref && media.has(ref) ? media.get(ref) : ref);
-  // A file that couldn't be read (deleted from this browser) is left out rather than kept broken.
   const usable = (ref) => (ref && isMediaRef(ref) ? undefined : ref);
 
   const products = d.products
@@ -97,7 +87,6 @@ export async function copyToDatabase({ initialized, onProgress } = {}) {
     },
   });
 
-  // The admin's own name and photo.
   if (d.admin?.name || d.admin?.photo) {
     await adminApi('/auth/me', {
       method: 'PATCH',

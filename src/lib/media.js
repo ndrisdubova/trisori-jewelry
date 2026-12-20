@@ -1,7 +1,3 @@
-// Uploaded product photos and videos.
-// With the server they are uploaded to the database and products refer to them as "/api/media/<id>".
-// Without it they are kept in the browser's IndexedDB (which holds large files, unlike
-// localStorage) and products refer to them as "media:<id>". Links (https://…) are used as they are.
 import { useEffect, useState } from 'react';
 import { ONLINE } from './db.js';
 import { apiUrl } from './api.js';
@@ -11,7 +7,7 @@ const DB_NAME = 'trisori-media';
 const STORE = 'files';
 const PREFIX = 'media:';
 
-export const MAX_EXTRA_PHOTOS = 4; // besides the required main photo
+export const MAX_EXTRA_PHOTOS = 4;
 export const MAX_VIDEO_MB = 60;
 
 let dbPromise;
@@ -53,7 +49,6 @@ export async function saveMedia(blob) {
   return PREFIX + id;
 }
 
-// Sends a file to the server; returns its "/api/media/<id>".
 export async function uploadMedia(blob) {
   try {
     return (await adminApi('/admin/media', { method: 'POST', raw: blob })).ref;
@@ -62,7 +57,6 @@ export async function uploadMedia(blob) {
   }
 }
 
-// A file kept in this browser (for copying it to the database), or null.
 export function readLocalMedia(ref) {
   if (!isMediaRef(ref)) return Promise.resolve(null);
   return tx('readonly', (s) => s.get(ref.slice(PREFIX.length))).catch(() => null);
@@ -74,7 +68,6 @@ export async function deleteMedia(ref) {
   await tx('readwrite', (s) => s.delete(ref.slice(PREFIX.length))).catch(() => {});
 }
 
-// ref → object URL, kept for the session so pictures don't flicker between pages.
 const urls = new Map();
 const pending = new Map();
 
@@ -97,7 +90,6 @@ export function resolveMedia(src) {
   return pending.get(src);
 }
 
-// React hook: a usable URL for a link or an uploaded file ('' while an upload is loading).
 export function useMediaSrc(src) {
   if (isServerRef(src)) src = apiUrl(src);
   const known = isMediaRef(src) ? (urls.get(src) ?? '') : (src ?? '');
@@ -114,7 +106,6 @@ export function useMediaSrc(src) {
   return urls.get(src) ?? (loaded.src === src ? loaded.url : '');
 }
 
-// Shrinks a photo so its longest side is at most `max` pixels (JPEG), keeping its shape.
 export function shrinkPhoto(file, max = 1400) {
   return new Promise((resolve, reject) => {
     if (!file?.type.startsWith('image/')) {
@@ -149,7 +140,6 @@ export function checkVideo(file) {
   }
 }
 
-// Every photo and the video of a product, in order: main photo first.
 export const productMedia = (product) => [
   ...[product.image, ...(product.gallery ?? [])].filter(Boolean).map((src) => ({ type: 'image', src })),
   ...(product.video ? [{ type: 'video', src: product.video }] : []),

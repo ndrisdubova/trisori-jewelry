@@ -1,5 +1,3 @@
-// Makes the ADMIN_PASSWORD_HASH line for .env:   npm run hash-password
-// Type the admin password when asked (it is not shown), then copy the printed line into .env.
 import { createInterface } from 'node:readline';
 import { hashPassword } from '../src/auth/password.js';
 

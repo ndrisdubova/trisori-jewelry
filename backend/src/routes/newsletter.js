@@ -1,7 +1,3 @@
-// Newsletter (mounted at /api):
-//   POST   /newsletter                  { email, source } → { result: 'subscribed' | 'already' }
-//   GET    /admin/newsletter            every sign-up
-//   DELETE /admin/newsletter/:email     remove one
 import { Router } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import { z } from 'zod';

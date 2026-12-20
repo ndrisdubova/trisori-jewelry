@@ -1,11 +1,3 @@
-// Orders (mounted at /api):
-//   POST  /orders                 a signed-in customer places an order → { order }
-//   GET   /orders/mine            the customer's orders
-//   POST  /orders/:id/cancel      the customer cancels (before it is being prepared)
-//   GET   /admin/orders           every order, with its customer
-//   PATCH /admin/orders/:id       the admin sets the status { status }
-// Prices come from the database, not from the browser. Stock is taken when an order is placed
-// and put back when it is cancelled. The owner is emailed about each new order.
 import { Router } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import { z } from 'zod';
@@ -44,7 +36,6 @@ const orderSchema = z.object({
   couponCode: text(40).nullish(),
 });
 
-// A few orders per visitor is plenty; this stops anyone flooding the store.
 const placeLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 10,
@@ -62,7 +53,6 @@ const computeDiscount = (coupon, subtotal) => {
 const newId = () => `TR${Math.floor(100000 + Math.random() * 900000)}`;
 const tracked = (p) => Number.isFinite(p?.stock);
 
-// Takes stock for each piece, all or nothing. Returns the pieces there aren't enough of.
 async function takeStock(wanted, products) {
   const taken = [];
   const short = [];
@@ -81,14 +71,12 @@ async function takeStock(wanted, products) {
   return [];
 }
 
-// Puts pieces back (an order cancelled, or an order that couldn't be placed).
 async function giveBack(lines) {
   for (const [id, qty] of lines) {
     await Product.updateOne({ id, stock: { $type: 'number' } }, { $inc: { stock: qty } });
   }
 }
 
-// Takes them again when a cancelled order is reopened, even if that empties the stock.
 async function retake(lines) {
   for (const [id, qty] of lines) {
     const p = await Product.findOne({ id });
@@ -132,7 +120,6 @@ router.post('/orders', placeLimiter, requireCustomer, async (req, res) => {
   const user = await User.findOne({ email });
   if (!user) return res.status(401).json({ error: 'Please sign in again.' });
 
-  // The pieces, from the database.
   const ids = [...new Set(items.map((i) => i.productId))];
   const products = new Map((await Product.find({ id: { $in: ids } })).map((p) => [p.id, p.toObject()]));
   const missing = ids.filter((id) => !products.has(id));
@@ -160,7 +147,6 @@ router.post('/orders', placeLimiter, requireCustomer, async (req, res) => {
   });
   const subtotal = round(lines.reduce((sum, l) => sum + l.price * l.qty, 0));
 
-  // The promo code, checked again here.
   let coupon = null;
   if (couponCode) {
     coupon = await Coupon.findOne({ code: couponCode.toUpperCase() });
@@ -169,7 +155,6 @@ router.post('/orders', placeLimiter, requireCustomer, async (req, res) => {
   }
   const discount = computeDiscount(coupon, subtotal);
 
-  // Stock last, so nothing is taken if anything above fails.
   const wanted = new Map();
   for (const l of lines) wanted.set(l.productId, (wanted.get(l.productId) ?? 0) + l.qty);
   const short = await takeStock(wanted, products);
@@ -208,7 +193,7 @@ router.post('/orders', placeLimiter, requireCustomer, async (req, res) => {
 
   const result = order.toPublic();
   res.status(201).json({ order: result });
-  emailOwner(order.toPublic({ withCustomer: true })); // after answering: the order is placed either way
+  emailOwner(order.toPublic({ withCustomer: true }));
 });
 
 router.get('/orders/mine', requireCustomer, async (req, res) => {

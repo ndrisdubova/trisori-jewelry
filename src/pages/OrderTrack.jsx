@@ -24,7 +24,7 @@ export default function OrderTrack() {
   const now = useNow(3000);
   const [confirming, setConfirming] = useState(false);
   const order = getOrder(id);
-  const products = useProducts(); // item names in the visitor's language when the piece still exists
+  const products = useProducts();
   if (!order) return <NotFound />;
 
   const status = getOrderStatus(order, now);

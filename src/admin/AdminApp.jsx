@@ -16,7 +16,6 @@ import { useIsAdmin } from './auth.js';
 import { useSettings } from '../lib/settings.js';
 import { LanguageProvider } from '../i18n/index.jsx';
 
-// Keeps the admin out of search engines while it is open.
 function useNoIndex() {
   useEffect(() => {
     const meta = document.createElement('meta');
@@ -33,7 +32,6 @@ export default function AdminApp() {
   const { adminTheme } = useSettings();
 
   return (
-    // The admin is always in English, whatever language the website is shown in.
     <LanguageProvider forced="en">
     <div className="admin" data-theme={adminTheme}>
       {isAdmin ? (

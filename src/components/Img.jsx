@@ -1,6 +1,5 @@
 import { useState } from 'react';
 
-// An <img> that fades in softly once it has loaded.
 export default function Img({ className = '', onLoad, ...props }) {
   const [loaded, setLoaded] = useState(false);
   return (

@@ -1,14 +1,11 @@
-// "New order" email to the store owner, in Albanian.
 import { env } from '../../config/env.js';
 import { esc, when } from './layout.js';
 
-// Euros the Albanian way, as on the website: 1 020,00 €
 const fmt = (n = 0) => {
   const [whole, cents] = Math.abs(n).toFixed(2).split('.');
   return `${n < 0 ? '−' : ''}${whole.replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0')},${cents}\u00a0€`;
 };
 
-// The website's fonts for personalized pieces, by their Albanian names.
 const FONTS = {
   script: 'Dorëshkrim',
   'bold-script': 'Dorëshkrim i trashë',

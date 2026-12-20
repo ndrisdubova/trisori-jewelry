@@ -19,11 +19,9 @@ export default function Messages() {
   const unread = messages.filter((m) => !m.read).length;
   const shown = filter === 'unread' ? messages.filter((m) => !m.read || m.id === openId) : messages;
 
-  // Opening a message (here or from the dashboard) marks it as read. It can be marked unread again
-  // from the list or the panel, and stays unread until it is opened again.
   useEffect(() => {
     const m = openId && getMessages().find((x) => x.id === openId);
-    if (m && !m.read) markMessage(openId, true).catch(() => {}); // the next refresh shows it again
+    if (m && !m.read) markMessage(openId, true).catch(() => {});
   }, [openId]);
 
   const select = (id) => setParams(id ? { open: id } : {}, { replace: true });
@@ -168,7 +166,7 @@ export default function Messages() {
           confirmLabel="Delete"
           danger
           onConfirm={async () => {
-            await deleteMessage(deleting.id); // an error stays in the dialog
+            await deleteMessage(deleting.id);
             select(null);
             showToast('Message deleted');
           }}

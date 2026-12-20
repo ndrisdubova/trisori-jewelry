@@ -32,14 +32,12 @@ const DETAILS = [
   { icon: Sparkles, text: 'Complimentary cleaning and polishing, for life' },
 ];
 
-// The text box and font choice for a personalized piece.
 function Personalizer({ product, text, setText, fontId, setFontId, error, inputRef }) {
   const { t } = useI18n();
   const { style, maxLength, sample } = product.personalize;
   const uid = useId();
   const shown = text.trim() || sample;
   const label = style === 'bar' ? t('Your engraving') : t('Your name or number');
-  // Long text gets a smaller sample (wrapping onto two lines) so it still fits its button.
   const sampleSize = shown.length > 10 ? Math.max(14, Math.round((22 * 10) / shown.length)) : 22;
   return (
     <div className="personalize">
@@ -112,14 +110,13 @@ export default function Product() {
   const imageRef = useRef(null);
   const addedTimer = useRef(null);
   const [text, setText] = useState('');
-  const [view, setView] = useState(0); // which photo or video is shown
+  const [view, setView] = useState(0);
   const [fontId, setFontId] = useState(DEFAULT_FONT);
   const [error, setError] = useState('');
   const inputRef = useRef(null);
 
   if (!product) return <NotFound />;
 
-  // For a personalized piece: the words and font, or null (with a message) if nothing is typed yet.
   const personalize = () => {
     if (!product.personalize) return null;
     const value = validPersonalization(product, text, fontId);
@@ -134,7 +131,6 @@ export default function Product() {
     return value;
   };
 
-  // Stock: the quantity can't go past what's left (or 10 for pieces that aren't counted).
   const max = maxQty(product);
   const soldOut = isSoldOut(product);
   const lowStock = isTracked(product) && !soldOut && product.stock <= LOW_STOCK;
@@ -146,7 +142,6 @@ export default function Product() {
   const handleAdd = () => {
     const personalization = personalize();
     if (product.personalize && !personalization) return;
-    // Only as many as are left: the bag may already hold some of this piece.
     const room = roomFor(product, personalization);
     if (room <= 0) {
       showToast(t('Your bag already has all {n} you can order.', { n: max }));

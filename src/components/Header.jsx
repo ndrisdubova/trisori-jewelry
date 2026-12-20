@@ -10,13 +10,8 @@ import { useProducts } from '../lib/catalog.js';
 import { useI18n } from '../i18n/index.jsx';
 import { useIsAdmin } from '../admin/auth.js';
 
-/* ----------------------------------------------------------------
-   Menu content, shared by the desktop flyout and the mobile menu
-   ---------------------------------------------------------------- */
-
 const pieceLink = (p) => ({ label: p.name, to: `/piece/${p.id}` });
 
-// Built from the live catalogue, so pieces the admin adds appear in the menus.
 function buildMenus(PRODUCTS, t) {
   return {
   collections: {
@@ -69,18 +64,13 @@ const MENU_KEYS = ['collections', ...CATEGORIES.map((c) => c.id)];
 const PLAIN_LINKS = [
   { to: '/about', label: 'About' },
   { to: '/contact', label: 'Contact' },
-]; // labels are translated where they're shown
-
-/* ----------------------------------------------------------------
-   Desktop flyout panel (Apple-style)
-   ---------------------------------------------------------------- */
+];
 
 function FlyoutContent({ menu }) {
   const { t } = useI18n();
-  // Stagger order: heading, primary links, heading, secondary, heading, tertiary, card.
   const p = 1;
   const s = p + menu.primary.length + 1;
-  const tq = s + menu.secondary.length + 1; // tertiary column start
+  const tq = s + menu.secondary.length + 1;
   const card = tq + menu.tertiary.length;
   const at = (n) => ({ '--i': n });
   return (
@@ -138,10 +128,6 @@ function FlyoutContent({ menu }) {
   );
 }
 
-/* ----------------------------------------------------------------
-   Header
-   ---------------------------------------------------------------- */
-
 function BagLink({ count, onMouseEnter }) {
   const { t } = useI18n();
   return (
@@ -167,23 +153,20 @@ export default function Header() {
   const { user } = useAuth();
   const { cartCount } = useStore();
   const products = useProducts();
-  const isAdmin = useIsAdmin(); // the admin has the same profile picture, with a small gold mark
+  const isAdmin = useIsAdmin();
   const { t } = useI18n();
   const MENUS = useMemo(() => buildMenus(products, t), [products, t]);
   const [scrolled, setScrolled] = useState(false);
 
-  // Desktop flyout
-  const [active, setActive] = useState(null); // open menu key, or null
-  const [shown, setShown] = useState(null); // content kept visible while the panel closes
+  const [active, setActive] = useState(null);
+  const [shown, setShown] = useState(null);
   const [panelHeight, setPanelHeight] = useState(0);
   const contentRef = useRef(null);
   const closeTimer = useRef(null);
 
-  // Mobile menu
   const [open, setOpen] = useState(false);
-  const [sub, setSub] = useState(null); // mobile sub-menu key
+  const [sub, setSub] = useState(null);
 
-  // Close everything when the page changes.
   const [lastPath, setLastPath] = useState(pathname);
   if (pathname !== lastPath) {
     setLastPath(pathname);
@@ -203,8 +186,6 @@ export default function Header() {
   };
   const cancelClose = () => clearTimeout(closeTimer.current);
 
-  // Measure the content so the panel animates to its exact height,
-  // including when moving between two menus of different sizes.
   useLayoutEffect(() => {
     const height = active && contentRef.current ? contentRef.current.offsetHeight : 0;
     setPanelHeight(height);
@@ -212,7 +193,6 @@ export default function Header() {
 
   useEffect(() => () => clearTimeout(closeTimer.current), []);
 
-  // The header tucks away while scrolling down a page and glides back when scrolling up.
   const [tucked, setTucked] = useState(false);
   useEffect(() => {
     let lastY = window.scrollY;
@@ -333,7 +313,6 @@ export default function Header() {
           </button>
         </div>
 
-        {/* Desktop flyout */}
         <div
           className={`flyout ${flyoutOpen ? 'is-open' : ''}`}
           style={{ height: panelHeight }}
@@ -350,7 +329,6 @@ export default function Header() {
           </div>
         </div>
 
-        {/* Mobile menu with Apple-style sub-menus */}
         <div
           id="mobile-menu"
           className={`mobile-menu ${open ? 'is-open' : ''} ${sub ? 'is-sub' : ''}`}
@@ -450,7 +428,6 @@ export default function Header() {
         </div>
       </header>
 
-      {/* Blurs the page behind the open flyout */}
       <div
         className={`flyout-backdrop ${flyoutOpen ? 'is-open' : ''}`}
         aria-hidden="true"

@@ -3,7 +3,6 @@ import Logo from '../components/Logo.jsx';
 import useTitle from '../lib/useTitle.js';
 import { useI18n } from '../i18n/index.jsx';
 
-// Shown to visitors while maintenance mode is on (Admin → Settings).
 export default function Maintenance() {
   const { t } = useI18n();
   useTitle('Back soon');

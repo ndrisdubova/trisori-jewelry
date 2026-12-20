@@ -1,6 +1,3 @@
-// POST /api/coupons/check: the website checks a promo code at checkout.
-// Answers with the coupon's discount, or 422 and a `reason` the website shows in the visitor's language:
-// invalid, other_account, expired, used, min_subtotal (with minSubtotal).
 import { Router } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import { z } from 'zod';
@@ -12,7 +9,6 @@ const checkSchema = z.object({
   subtotal: z.number().finite().min(0).max(1_000_000),
 });
 
-// Enough for a customer trying a few codes; too few to guess codes by trying many.
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 30,

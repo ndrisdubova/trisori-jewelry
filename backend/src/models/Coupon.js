@@ -1,5 +1,3 @@
-// A discount code. With `customers`, only those emails can use it (a personal discount);
-// without, anyone can. `uses` and `sent` keep track of who used it and who was emailed it.
 import mongoose from 'mongoose';
 
 const couponSchema = new mongoose.Schema(
@@ -10,9 +8,9 @@ const couponSchema = new mongoose.Schema(
     minSubtotal: { type: Number, default: 0, min: 0 },
     expiresAt: { type: Date, default: null },
     active: { type: Boolean, default: true },
-    customers: { type: [String], default: [] }, // lowercase emails; empty = everyone
+    customers: { type: [String], default: [] },
     oncePerCustomer: { type: Boolean, default: true },
-    note: { type: String, default: '', trim: true }, // the admin's own note, never shown to customers
+    note: { type: String, default: '', trim: true },
     uses: {
       type: [{ email: String, orderId: String, at: Date, _id: false }],
       default: [],
@@ -25,8 +23,6 @@ const couponSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-// Why a code can't be used right now, or null if it can.
-// The website turns the reason into a message in the visitor's language.
 couponSchema.methods.problemFor = function problemFor(email, subtotal) {
   const who = String(email ?? '').trim().toLowerCase();
   if (!this.active) return { reason: 'invalid' };
@@ -37,7 +33,6 @@ couponSchema.methods.problemFor = function problemFor(email, subtotal) {
   return null;
 };
 
-// What the website needs at checkout (never the customer list or the note).
 couponSchema.methods.toPublic = function toPublic() {
   return {
     code: this.code,

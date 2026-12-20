@@ -6,7 +6,6 @@ import { MAX_EXTRA_PHOTOS, MAX_VIDEO_MB, checkVideo, saveMedia, shrinkPhoto } fr
 const MAX_PHOTOS = 1 + MAX_EXTRA_PHOTOS;
 const isLink = (v) => /^https?:\/\/\S+\.\S+/i.test(v.trim());
 
-// Photos (the first is the main photo and is required) and an optional video for a product.
 export default function MediaEditor({ photos, video, onChange, error }) {
   const [busy, setBusy] = useState('');
   const [message, setMessage] = useState('');
@@ -107,7 +106,6 @@ export default function MediaEditor({ photos, video, onChange, error }) {
               </div>
             );
           }
-          // Only the next empty slot takes uploads; the rest show what's left.
           if (i === photos.length) {
             return (
               <label key={i} className={`a-media__slot a-media__add ${error && i === 0 ? 'has-error' : ''}`}>

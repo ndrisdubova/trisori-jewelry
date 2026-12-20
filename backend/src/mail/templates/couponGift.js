@@ -1,8 +1,6 @@
-// "A discount for you" email to a customer, in Albanian or English.
 import { env } from '../../config/env.js';
 import { COLORS, button, esc, page } from './layout.js';
 
-// Euros as on the website: "1 250 €" in Albanian, "€1,250" in English (cents only when needed).
 function euros(n, lang) {
   const decimals = Number.isInteger(n) ? 0 : 2;
   const [whole, cents] = Math.abs(n).toFixed(decimals).split('.');
@@ -55,7 +53,6 @@ const WORDS = {
   },
 };
 
-// coupon: the saved Coupon; message: the admin's own words (optional).
 export function couponGiftEmail(coupon, { lang = 'sq', message = '' } = {}) {
   const w = WORDS[lang] ?? WORDS.sq;
   const off = coupon.type === 'percent' ? w.percentOff(coupon.value) : w.amountOff(euros(coupon.value, lang));

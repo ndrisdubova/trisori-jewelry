@@ -1,7 +1,6 @@
 import { fontStyle, getFont } from '../lib/personalize.js';
 import { useI18n } from '../i18n/index.jsx';
 
-// The words on a personalized piece, shown in the font the customer chose.
 export default function Engraving({ value, className = '' }) {
   const { t } = useI18n();
   if (!value) return null;

@@ -1,8 +1,6 @@
-// "New message" email to the store owner (from the website's contact form), in Albanian.
 import { env } from '../../config/env.js';
 import { COLORS, button, detail, esc, page, sectionTitle, when } from './layout.js';
 
-// The contact form's reasons, as the website sends them, in Albanian.
 export const REASONS = {
   'A question about a piece': 'Një pyetje për një stoli',
   Sizing: 'Masat',
