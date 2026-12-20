@@ -4,7 +4,7 @@ import ProductCard from '../components/ProductCard.jsx';
 import Reveal from '../components/Reveal.jsx';
 import NotFound from './NotFound.jsx';
 import { CATEGORIES, getCategory } from '../data/products.js';
-import { useProducts } from '../lib/catalog.js';
+import { isOnSale, useProducts } from '../lib/catalog.js';
 import useTitle from '../lib/useTitle.js';
 import { useI18n } from '../i18n/index.jsx';
 
@@ -17,25 +17,34 @@ const SORTS = {
 export default function Collections() {
   const { t } = useI18n();
   const { category } = useParams();
-  const current = category ? getCategory(category) : null;
+  // /collections/sale: every discounted piece.
+  const isSale = category === 'sale';
+  const current = category && !isSale ? getCategory(category) : null;
   const [sort, setSort] = useState('featured');
-  useTitle(current ? current.name : 'Collections');
+  useTitle(isSale ? 'Sale' : current ? current.name : 'Collections');
 
   const all = useProducts();
+  const anyOnSale = all.some(isOnSale);
   const products = useMemo(() => {
-    const list = current ? all.filter((p) => p.category === current.id) : all;
+    const list = isSale ? all.filter(isOnSale) : current ? all.filter((p) => p.category === current.id) : all;
     return [...list].sort(SORTS[sort].fn);
-  }, [all, current, sort]);
+  }, [all, current, isSale, sort]);
 
-  if (category && !current) return <NotFound />;
+  if (category && !current && !isSale) return <NotFound />;
 
   return (
     <section className="section section--page">
       <div className="container">
         <header className="page-head">
-          <h1 className="h1">{current ? t(current.name) : t('Collections')}</h1>
+          <h1 className="h1">{isSale ? t('Sale') : current ? t(current.name) : t('Collections')}</h1>
           <p className="lead muted">
-            {current ? t(current.blurb) : t('Rings, necklaces, earrings and bracelets, made to be treasured.')}
+            {isSale
+              ? anyOnSale
+                ? t('Pieces with a lower price, for a little while.')
+                : t('Nothing is on sale right now. Have a look at the collections.')
+              : current
+                ? t(current.blurb)
+                : t('Rings, necklaces, earrings and bracelets, made to be treasured.')}
           </p>
         </header>
 
@@ -53,6 +62,11 @@ export default function Collections() {
                 {t(c.name)}
               </NavLink>
             ))}
+            {anyOnSale || isSale ? (
+              <NavLink to="/collections/sale" className={({ isActive }) => `chip chip--sale ${isActive ? 'is-active' : ''}`}>
+                {t('Sale')}
+              </NavLink>
+            ) : null}
           </nav>
           <div className="toolbar__right">
             <span className="muted small">

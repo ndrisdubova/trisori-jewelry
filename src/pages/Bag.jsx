@@ -9,6 +9,7 @@ import { LOW_STOCK, isSoldOut, isTracked } from '../lib/catalog.js';
 import { formatPrice } from '../lib/format.js';
 import useTitle from '../lib/useTitle.js';
 import { useI18n } from '../i18n/index.jsx';
+import Price from '../components/Price.jsx';
 
 export default function Bag() {
   const { t } = useI18n();
@@ -59,7 +60,9 @@ export default function Bag() {
                           </p>
                         ) : null}
                       </div>
-                      <p className="bag-item__price">{formatPrice(product.price * qty)}</p>
+                      <p className="bag-item__price">
+                        <Price product={product} qty={qty} badge={false} />
+                      </p>
                     </div>
                     <div className="bag-item__bottom">
                       <QuantityStepper small value={qty} max={max} onChange={(v) => updateQty(key, v)} />

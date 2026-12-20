@@ -19,6 +19,7 @@ import Account from './pages/Account.jsx';
 import RequireAuth from './components/RequireAuth.jsx';
 import BackToTop from './components/BackToTop.jsx';
 import AdminPanelButton from './components/AdminPanelButton.jsx';
+import PromoFromLink from './components/PromoFromLink.jsx';
 import Maintenance from './pages/Maintenance.jsx';
 import { useSettings } from './lib/settings.js';
 import { useAdminActivity, useIsAdmin } from './admin/auth.js';
@@ -64,6 +65,7 @@ export default function App() {
         </div>
       ) : null}
       <ScrollToTop />
+      <PromoFromLink />
       <a className="skip-link" href="#main">
         Skip to content
       </a>

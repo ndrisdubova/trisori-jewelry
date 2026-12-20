@@ -1,16 +1,14 @@
 /*
- * Contact messages → Trisori admin (Admin → Messages).
+ * Contact messages: emailed to the store owner (through the API, see backend) and kept for the
+ * admin panel (Admin → Messages).
  *
- * For now messages are kept in this browser's data store, where the admin reads them.
- * When the backend exists, set its address in a `.env` file:
- *
- *   VITE_CONTACT_ENDPOINT=https://your-server.example.com/api/messages
- *
- * and every message is POSTed there as JSON instead.
+ * The panel copy is still kept in this browser's data store, so for now the panel only shows
+ * messages sent from the browser it is opened in. Once messages are saved in the database,
+ * the panel reads them from there.
  */
 import { read, update, write } from './db.js';
+import { api, apiAvailable } from './api.js';
 
-const ENDPOINT = import.meta.env.VITE_CONTACT_ENDPOINT;
 const KEY = 'trisori:messages';
 const NONE = [];
 
@@ -21,28 +19,26 @@ const newId = () => `m${Date.now().toString(36)}${Math.random().toString(36).sli
 export async function sendMessage(message) {
   const payload = { ...message, sentAt: new Date().toISOString(), page: window.location.href };
 
-  if (ENDPOINT) {
-    let response;
+  // The email comes first: if it can't be sent, the customer is told and can try again.
+  if (apiAvailable) {
     try {
-      response = await fetch(ENDPOINT, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
-    } catch {
-      throw new MessageError('We couldn’t reach our server. Please check your connection and try again.');
+      await api('/messages', { method: 'POST', body: message });
+    } catch (err) {
+      throw new MessageError(
+        err instanceof TypeError
+          ? 'We couldn’t reach our server. Please check your connection and try again.'
+          : 'Something went wrong sending your message. Please try again.'
+      );
     }
-    if (!response.ok) {
-      throw new MessageError('Something went wrong sending your message. Please try again.');
-    }
-    return;
+  } else {
+    await new Promise((r) => setTimeout(r, 600));
   }
 
-  await new Promise((r) => setTimeout(r, 600));
   try {
     update(KEY, NONE, (list) => [{ id: newId(), read: false, ...payload }, ...list]);
   } catch {
-    throw new MessageError('Your message couldn’t be sent. Please try again, or call or email us.');
+    // Already emailed: the panel copy failing (storage full) is not the customer's problem.
+    if (!apiAvailable) throw new MessageError('Your message couldn’t be sent. Please try again, or call or email us.');
   }
 }
 

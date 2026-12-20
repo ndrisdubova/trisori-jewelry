@@ -52,7 +52,14 @@ long, random admin password.
 
 - **Dashboard:** revenue, orders, products, unread messages, newsletter subscribers, recent activity
 - **Products:** add, edit and delete pieces (photo upload or link); switch **Personalizable** on or off
-  per piece, with its style, necklace or bracelet, character limit and example text
+  per piece, with its style, necklace or bracelet, character limit and example text. **Discounts:** give a
+  piece a discount (%) or a final price; the website shows the new price, the old one crossed out and
+  "−20%", and a **Sale** filter appears in Collections (`/collections/sale`)
+- **Coupons** (needs the server, see `backend/`): codes for everyone, or **personal codes** only chosen
+  customers can use (by the email they sign in with). Percent or euros off, minimum order, end date, once
+  per customer, switch on or off. **Email a code** to customers in Albanian or English, with your own
+  message; the email's "Shop now" button adds the code at checkout (`?promo=CODE`). The list shows who
+  was emailed and who used each code
 - **Orders:** every order, filter and search, change the status (customers see it on their tracking page)
 - **Messages:** contact-form messages, read and unread, reply by email, delete
 - **Newsletter:** sign-ups from the website footer, export as CSV
@@ -99,17 +106,16 @@ phone menu); the choice is remembered. The admin is always in English.
   (`placeOrder`, `cancelOrder`), `src/lib/coupons.js` (`getCoupons`) and `src/lib/orders.js`
   (real order statuses instead of the simulated timeline, which goes from placed to delivered in
   about 10 minutes).
-- **Sample promo codes:** `WELCOME10` (10% off) and `TRISORI50` ($50 off orders over $300) in
-  `src/lib/coupons.js`, until the admin manages coupons.
+- **Promo codes:** with the server, coupons come from the database (Admin → Coupons). Without it (the live
+  site until `VITE_API_URL` is set), the sample codes `WELCOME10` (10% off) and `TRISORI50` (€50 off
+  orders over €300) in `src/lib/coupons.js` work instead.
 
 - **Contact details:** replace the placeholder email, phone, address and hours in `src/site.js`.
-- **Contact form → admin:** messages are sent by `src/lib/messages.js`. Once the admin side
-  exists, copy `.env.example` to `.env` and set `VITE_CONTACT_ENDPOINT` to its address; each
-  message is then POSTed there as JSON:
-  `{ name, email, phone, reason, piece, message, sentAt, page }`.
-  Until then, messages sent while running `npm run dev` are kept in the browser
-  (localStorage key `trisori:messages`) for testing. A published build with no endpoint shows
-  visitors an honest "couldn't send" message with the phone and email instead.
+- **Emails to the store:** new orders and contact-form messages are emailed to the owner in
+  Albanian by the API (`backend/`, see its README). While developing, `npm run dev` passes
+  `/api` to the backend on port 4000. On the live site set `VITE_API_URL` to the API's address
+  (see `.env.example`); until then nothing is emailed. Contact messages are also kept for
+  Admin → Messages (in the browser for now, `trisori:messages`).
 - **Personalized pieces:** in `src/data/products.js`, a piece with `personalize` gets the text box, fonts and
   picker (its style, character limit and example name). The fonts are in
   `src/lib/personalize.js`; to offer another, install it from Fontsource and add it to `FONTS` there.

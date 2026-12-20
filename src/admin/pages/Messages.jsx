@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { CheckCheck, Mail, MailOpen, Trash2 } from 'lucide-react';
+import { CheckCheck, Mail, MailOpen, Trash2, X } from 'lucide-react';
 import { useDbVersion } from '../../lib/db.js';
 import { deleteMessage, getMessages, markAllRead, markMessage } from '../../lib/messages.js';
 import { useToast } from '../../context/ToastContext.jsx';
@@ -111,6 +111,9 @@ export default function Messages() {
                   <h2 className="a-card__title">{open.name}</h2>
                   <p className="a-muted a-small">{dateTime(open.sentAt)}</p>
                 </div>
+                <button type="button" className="a-icon-btn" onClick={() => select(null)} aria-label="Close" title="Close">
+                  <X size={18} />
+                </button>
               </div>
               <div className="a-panel__section">
                 <p>

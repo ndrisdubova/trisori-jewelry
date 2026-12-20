@@ -10,7 +10,7 @@ import ProductCard from '../components/ProductCard.jsx';
 import ProductGallery from '../components/ProductGallery.jsx';
 import Reveal from '../components/Reveal.jsx';
 import NotFound from './NotFound.jsx';
-import { formatPrice, getCategory } from '../data/products.js';
+import { getCategory } from '../data/products.js';
 import { LOW_STOCK, isSoldOut, isTracked, maxQty, useProducts } from '../lib/catalog.js';
 import useTitle from '../lib/useTitle.js';
 import {
@@ -22,6 +22,7 @@ import {
   validPersonalization,
 } from '../lib/personalize.js';
 import { useI18n } from '../i18n/index.jsx';
+import Price from '../components/Price.jsx';
 
 const DETAILS = [
   { icon: Award, text: 'Made in gold or sterling silver' },
@@ -199,7 +200,9 @@ export default function Product() {
               {product.tag ? <p className="eyebrow">{t(product.tag)}</p> : null}
               <h1 className="product__name">{product.name}</h1>
               <p className="product__material">{product.material}</p>
-              <p className="product__price">{formatPrice(product.price)}</p>
+              <p className="product__price">
+                <Price product={product} />
+              </p>
               {soldOut ? (
                 <p className="stock-note stock-note--out">{t('Sold out')}</p>
               ) : lowStock ? (

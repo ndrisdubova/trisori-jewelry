@@ -131,3 +131,13 @@ export const takeStock = (lines) => moveStock(lines, -1, true);
 export const returnStock = (lines) => moveStock(lines, 1, false);
 // Takes them out again when a cancelled order is reopened, even if that empties the stock.
 export const retakeStock = (lines) => moveStock(lines, -1, false);
+
+/* ---------- Discounts ---------- */
+// A discounted piece keeps its usual price in `regularPrice`; `price` is always what the customer
+// pays, so the bag, checkout and orders need nothing special.
+
+export const isOnSale = (product) => Number.isFinite(product?.regularPrice) && product.regularPrice > product.price;
+
+// Whole percent off, e.g. 15 for €420 → €357.
+export const percentOff = (product) =>
+  isOnSale(product) ? Math.round((1 - product.price / product.regularPrice) * 100) : 0;

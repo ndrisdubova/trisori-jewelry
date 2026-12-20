@@ -253,12 +253,28 @@ export default {
   'Place Order · {amount}': 'Bëj porosinë · {amount}',
   'Back to the piece': 'Kthehu te stolia',
   'Back to bag': 'Kthehu te shporta',
-  '10% off your order': '10% zbritje për porosinë',
-  '$50 off orders over $300': '$50 zbritje për porosi mbi $300',
+  '{percent}% off your order': '{percent}% zbritje për porosinë',
+  '{amount} off your order': '{amount} zbritje për porosinë',
+  '{percent}% off orders over {min}': '{percent}% zbritje për porosi mbi {min}',
+  '{amount} off orders over {min}': '{amount} zbritje për porosi mbi {min}',
   'Please enter a promo code.': 'Ju lutemi shkruani një kod promocional.',
   'This promo code isn’t valid.': 'Ky kod promocional nuk është i vlefshëm.',
   'This promo code has expired.': 'Ky kod promocional ka skaduar.',
   'This code needs an order of at least {amount}.': 'Ky kod kërkon një porosi prej të paktën {amount}.',
+  'This code belongs to another account. Sign in with the email it was sent to.':
+    'Ky kod i përket një llogarie tjetër. Hyni me emailin ku u dërgua.',
+  'You’ve already used this code.': 'Këtë kod e keni përdorur tashmë.',
+  'Too many tries. Please wait a few minutes and try again.': 'Shumë përpjekje. Prisni pak minuta dhe provoni përsëri.',
+  'We couldn’t check this code. Please try again.': 'Nuk e kontrolluam dot këtë kod. Ju lutemi provoni përsëri.',
+  'Your code {code} will be added at checkout.': 'Kodi juaj {code} do të shtohet në arkë.',
+
+  // Discounted pieces
+  Now: 'Tani',
+  Was: 'Më parë',
+  Sale: 'Zbritje',
+  'Pieces with a lower price, for a little while.': 'Stoli me çmim më të ulët, për pak kohë.',
+  'Nothing is on sale right now. Have a look at the collections.':
+    'Për momentin nuk ka ulje. Hidhini një sy koleksioneve.',
 
   // Order complete
   'Thank you.': 'Faleminderit.',

@@ -1,4 +1,4 @@
-import { formatPrice } from '../data/products.js';
+import { formatEuro, formatPrice } from '../data/products.js';
 import { currentLang, currentLocale, translate } from '../i18n/core.js';
 
 export { formatPrice };
@@ -13,14 +13,9 @@ export const formatTime = (ts) =>
 export const formatDateTime = (ts) =>
   translate(currentLang(), '{date} at {time}', { date: formatDate(ts), time: formatTime(ts) });
 
-// Prices may have cents once a percentage discount is applied.
-const exact = new Intl.NumberFormat('en-US', {
-  style: 'currency',
-  currency: 'USD',
-  minimumFractionDigits: 0,
-  maximumFractionDigits: 2,
-});
-export const formatMoney = (n) => exact.format(n || 0);
+// Amounts in euros. They may have cents once a percentage discount is applied:
+// whole amounts show none (€50), others always two (€918.50).
+export const formatMoney = (n = 0) => formatEuro(n || 0, Number.isInteger(n || 0) ? 0 : 2);
 
 export const firstName = (name = '') => name.trim().split(/\s+/)[0] || '';
 

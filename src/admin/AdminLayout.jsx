@@ -12,6 +12,7 @@ import {
   PanelLeftOpen,
   Settings as SettingsIcon,
   ShoppingBag,
+  TicketPercent,
   X,
 } from 'lucide-react';
 import { adminSignOut } from './auth.js';
@@ -24,6 +25,7 @@ const NAV = [
   { to: '/admin', label: 'Dashboard', icon: LayoutDashboard, end: true },
   { to: '/admin/products', label: 'Products', icon: Package },
   { to: '/admin/orders', label: 'Orders', icon: ShoppingBag },
+  { to: '/admin/coupons', label: 'Coupons', icon: TicketPercent },
   { to: '/admin/messages', label: 'Messages', icon: Mail, badge: 'unread' },
   { to: '/admin/newsletter', label: 'Newsletter', icon: Newspaper },
   { to: '/admin/settings', label: 'Settings', icon: SettingsIcon },

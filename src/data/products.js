@@ -1,6 +1,7 @@
 // Trisori sells gold and silver jewelry only.
 // These are the starting pieces. Once the admin edits the catalogue (Admin → Products), the
 // edited list is used instead (see src/lib/catalog.js). Menus, collections and pages follow it.
+import { currentLang } from '../i18n/core.js';
 
 export const img = (id, w = 1000) =>
   `https://images.unsplash.com/photo-${id}?w=${w}&q=80&auto=format&fit=crop`;
@@ -349,9 +350,22 @@ export const SEED_PRODUCTS = [
 
 export const getCategory = (id) => CATEGORIES.find((c) => c.id === id);
 
-const price = new Intl.NumberFormat('en-US', {
-  style: 'currency',
-  currency: 'USD',
-  maximumFractionDigits: 0,
-});
-export const formatPrice = (n) => price.format(n);
+// Euros, written the visitor's way: €1,250.50 in English, 1 250,50 € in Albanian.
+// Albanian is written out by hand: browsers don't all know its rules and fall back to €1,250.
+const englishEuros = {};
+export function formatEuro(n = 0, decimals = 0) {
+  if (currentLang() === 'sq') {
+    const [whole, cents] = Math.abs(n).toFixed(decimals).split('.');
+    const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0');
+    return `${n < 0 ? '−' : ''}${grouped}${cents ? `,${cents}` : ''}\u00a0€`;
+  }
+  englishEuros[decimals] ??= new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency: 'EUR',
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
+  });
+  return englishEuros[decimals].format(n);
+}
+
+export const formatPrice = (n) => formatEuro(n, 0);

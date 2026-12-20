@@ -7,6 +7,7 @@ import { subscribe } from '../lib/db.js';
 import { computeDiscount } from '../lib/coupons.js';
 import { generateOrderId, withStatus } from '../lib/orders.js';
 import { itemKey, lineKey } from '../lib/personalize.js';
+import { notifyNewOrder } from '../lib/api.js';
 
 // Bag, orders and saved address. Kept in this browser until the admin side exists;
 // `placeOrder` is the single place to connect to it later.
@@ -128,7 +129,9 @@ export function StoreProvider({ children }) {
         items: lines,
         subtotal,
         discount,
-        coupon: coupon ? { code: coupon.code, description: coupon.description } : null,
+        coupon: coupon
+          ? { code: coupon.code, type: coupon.type, value: coupon.value, minSubtotal: coupon.minSubtotal ?? 0 }
+          : null,
         delivery: 0,
         total: subtotal - discount,
         payment: 'cash',
@@ -142,9 +145,10 @@ export function StoreProvider({ children }) {
         save(KEYS.address(s.owner), address);
         return { ...s, orders, cart, address };
       });
+      notifyNewOrder(order, { name: user?.name || address.fullName, email: state.owner });
       return order;
     },
-    [state.owner, state.orders]
+    [state.owner, state.orders, user]
   );
 
   const cancelOrder = useCallback(

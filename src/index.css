@@ -4204,3 +4204,39 @@ a.list-row:hover strong {
 .checkout__stock-error {
   margin-bottom: 14px;
 }
+
+/* ---------- Prices with a discount: €357 €420 −15% ---------- */
+
+.price {
+  white-space: nowrap;
+}
+.price--sale {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+}
+.price__was {
+  color: var(--text-3);
+  font-size: 0.85em;
+  font-weight: 400;
+}
+.price__off {
+  align-self: center;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--gold);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+/* Order summary lines: the crossed-out price under the new one. */
+.price--stack {
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0;
+}
+.chip--sale:not(.is-active) {
+  color: var(--gold-dark);
+}

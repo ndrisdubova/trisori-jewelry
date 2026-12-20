@@ -1,7 +1,6 @@
 import { useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Check, PenLine, ShoppingBag } from 'lucide-react';
-import { formatPrice } from '../data/products.js';
 import MediaImg from './MediaImg.jsx';
 import { useI18n } from '../i18n/index.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
@@ -9,6 +8,7 @@ import { useStore } from '../context/StoreContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
 import { flyToBag } from '../lib/flyToBag.js';
 import { LOW_STOCK, isSoldOut, isTracked, maxQty } from '../lib/catalog.js';
+import Price from './Price.jsx';
 
 // A piece in a grid: photo, name and price, with Add to Bag and Buy Now right on the card.
 // Personalized pieces need words and a font first, so their button opens the piece.
@@ -61,7 +61,9 @@ export default function ProductCard({ product }) {
           ) : null}
           <h3 className="card__name">{product.name}</h3>
           <p className="card__material">{product.material}</p>
-          <p className="card__price">{formatPrice(product.price)}</p>
+          <p className="card__price">
+            <Price product={product} />
+          </p>
         </div>
       </Link>
 

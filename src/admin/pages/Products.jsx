@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import { CATEGORIES, getCategory } from '../../data/products.js';
-import { LOW_STOCK, deleteProduct, isTracked, saveProduct, useRawProducts } from '../../lib/catalog.js';
+import { LOW_STOCK, deleteProduct, isOnSale, isTracked, percentOff, saveProduct, useRawProducts } from '../../lib/catalog.js';
 import { useToast } from '../../context/ToastContext.jsx';
 import MediaImg from '../../components/MediaImg.jsx';
 import { Dialog, Empty, PageHead, Toggle } from '../ui.jsx';
@@ -85,7 +85,17 @@ export default function Products() {
                     </div>
                   </td>
                   <td className="a-hide-sm">{getCategory(p.category)?.name ?? p.category}</td>
-                  <td>{money(p.price)}</td>
+                  <td>
+                    {isOnSale(p) ? (
+                      <span className="a-sale-price">
+                        <span>{money(p.price)}</span>
+                        <s className="a-muted a-small">{money(p.regularPrice)}</s>
+                        <span className="a-pill is-sale">−{percentOff(p)}%</span>
+                      </span>
+                    ) : (
+                      money(p.price)
+                    )}
+                  </td>
                   <td>
                     {isTracked(p) ? (
                       p.stock > 0 ? (

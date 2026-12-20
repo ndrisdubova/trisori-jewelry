@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ChevronLeft } from 'lucide-react';
 import { CATEGORIES } from '../../data/products.js';
-import { saveProduct, useRawProduct } from '../../lib/catalog.js';
+import { isOnSale, percentOff, saveProduct, useRawProduct } from '../../lib/catalog.js';
+import { money } from '../format.js';
 import MediaEditor from '../MediaEditor.jsx';
 import SEED_SQ from '../../i18n/products.sq.js';
 import { useToast } from '../../context/ToastContext.jsx';
@@ -12,6 +13,8 @@ const EMPTY = {
   name: '',
   category: 'rings',
   price: '',
+  discountPct: '',
+  finalPrice: '',
   stock: '',
   material: '',
   metal: 'gold',
@@ -24,6 +27,13 @@ const EMPTY = {
   material_sq: '',
   description_sq: '',
 };
+// The discounted price for a percentage: whole euros when the price is whole, otherwise cents.
+function discounted(price, pct) {
+  const raw = price * (1 - pct / 100);
+  return Number.isInteger(price) ? Math.round(raw) : Math.round(raw * 100) / 100;
+}
+const validPct = (v) => Number(v) > 0 && Number(v) < 100;
+
 const DEFAULT_PERSONALIZE = { style: 'nameplate', wear: 'necklace', maxLength: 30, sample: 'Sofia' };
 
 function validate(f) {
@@ -31,6 +41,13 @@ function validate(f) {
   if (!f.name.trim()) e.name = 'Enter a name.';
   const price = Number(f.price);
   if (!(price > 0)) e.price = 'Enter a price above 0.';
+  if (String(f.finalPrice).trim() !== '') {
+    const final = Number(f.finalPrice);
+    if (!(final > 0)) e.finalPrice = 'Enter a final price above 0, or leave it empty.';
+    else if (price > 0 && final >= price) e.finalPrice = 'The final price must be lower than the price.';
+  } else if (String(f.discountPct).trim() !== '' && !validPct(f.discountPct)) {
+    e.discountPct = 'Between 1 and 99.';
+  }
   if (String(f.stock).trim() !== '' && !(Number.isInteger(Number(f.stock)) && Number(f.stock) >= 0))
     e.stock = 'Enter a whole number, 0 or more, or leave it empty.';
   if (!f.material.trim()) e.material = 'Enter the material, e.g. 14k Yellow Gold.';
@@ -44,6 +61,13 @@ function validate(f) {
   return e;
 }
 
+// What is saved: `price` is what customers pay; with a discount, the usual price is `regularPrice`.
+function pricing(form) {
+  const regular = Math.round(Number(form.price) * 100) / 100;
+  if (String(form.finalPrice).trim() === '') return { price: regular, regularPrice: undefined };
+  return { price: Math.round(Number(form.finalPrice) * 100) / 100, regularPrice: regular };
+}
+
 export default function ProductForm() {
   const { id } = useParams();
   const existing = useRawProduct(id);
@@ -55,6 +79,10 @@ export default function ProductForm() {
           ...EMPTY,
           ...existing,
           tag: existing.tag ?? '',
+          // The form shows the usual price, and the discount separately.
+          price: existing.regularPrice ?? existing.price,
+          finalPrice: isOnSale(existing) ? existing.price : '',
+          discountPct: isOnSale(existing) ? percentOff(existing) : '',
           stock: existing.stock ?? '',
           personalize: existing.personalize ?? null,
           name_sq: existing.name_sq ?? SEED_SQ[existing.id]?.name ?? '',
@@ -84,6 +112,44 @@ export default function ProductForm() {
     setForm((f) => ({ ...f, [key]: e.target.value }));
     clearError(key);
   };
+  // Price, discount and final price follow each other: change one and the others update.
+  const setPrice = (e) => {
+    const value = e.target.value;
+    setForm((f) => ({
+      ...f,
+      price: value,
+      finalPrice: Number(value) > 0 && validPct(f.discountPct) ? discounted(Number(value), Number(f.discountPct)) : f.finalPrice,
+    }));
+    clearError('price');
+    clearError('finalPrice');
+  };
+  const setPct = (e) => {
+    const value = e.target.value;
+    setForm((f) => ({
+      ...f,
+      discountPct: value,
+      finalPrice: value === '' ? '' : Number(f.price) > 0 && validPct(value) ? discounted(Number(f.price), Number(value)) : f.finalPrice,
+    }));
+    clearError('discountPct');
+    clearError('finalPrice');
+  };
+  const setFinal = (e) => {
+    const value = e.target.value;
+    setForm((f) => ({
+      ...f,
+      finalPrice: value,
+      discountPct:
+        value === '' ? '' : Number(f.price) > 0 && Number(value) > 0 ? Math.round((1 - Number(value) / Number(f.price)) * 100) : f.discountPct,
+    }));
+    clearError('finalPrice');
+    clearError('discountPct');
+  };
+  const removeDiscount = () => {
+    setForm((f) => ({ ...f, finalPrice: '', discountPct: '' }));
+    clearError('finalPrice');
+    clearError('discountPct');
+  };
+
   const setP = (key) => (e) => {
     setForm((f) => ({ ...f, personalize: { ...f.personalize, [key]: e.target.value } }));
     clearError(key);
@@ -101,7 +167,7 @@ export default function ProductForm() {
       ...(existing ?? {}),
       name: form.name.trim(),
       category: form.category,
-      price: Math.round(Number(form.price) * 100) / 100,
+      ...pricing(form),
       stock: String(form.stock).trim() === '' ? undefined : Number(form.stock),
       material: form.material.trim(),
       metal: form.metal,
@@ -155,9 +221,50 @@ export default function ProductForm() {
                 ))}
               </select>
             </Field>
-            <Field label="Price (USD)" error={errors.price}>
-              <input name="price" type="number" min="0" step="1" inputMode="decimal" value={form.price} onChange={set('price')} />
+            <Field label="Price (EUR)" error={errors.price} hint="The usual price, before any discount.">
+              <input name="price" type="number" min="0" step="1" inputMode="decimal" value={form.price} onChange={setPrice} />
             </Field>
+            <Field label="Discount (%)" error={errors.discountPct} hint="Optional. Fills in the final price.">
+              <input
+                name="discountPct"
+                type="number"
+                min="1"
+                max="99"
+                step="1"
+                inputMode="numeric"
+                value={form.discountPct}
+                onChange={setPct}
+                placeholder="No discount"
+              />
+            </Field>
+            <Field label="Final price (EUR)" error={errors.finalPrice} hint="What customers pay. Empty: the usual price.">
+              <input
+                name="finalPrice"
+                type="number"
+                min="0"
+                step="1"
+                inputMode="decimal"
+                value={form.finalPrice}
+                onChange={setFinal}
+                placeholder={form.price ? String(form.price) : 'Same as price'}
+              />
+            </Field>
+            <div className="a-price-preview">
+              {Number(form.finalPrice) > 0 && Number(form.finalPrice) < Number(form.price) ? (
+                <>
+                  <span className="a-muted a-small">Customers see</span>
+                  <span>
+                    <strong>{money(Number(form.finalPrice))}</strong> <s className="a-muted">{money(Number(form.price))}</s>{' '}
+                    <span className="a-pill is-sale">−{Math.round((1 - Number(form.finalPrice) / Number(form.price)) * 100)}%</span>
+                  </span>
+                  <button type="button" className="a-btn a-btn--small" onClick={removeDiscount}>
+                    Remove discount
+                  </button>
+                </>
+              ) : (
+                <span className="a-muted a-small">No discount: customers pay the price.</span>
+              )}
+            </div>
             <Field label="In stock" error={errors.stock} hint="Pieces left. Leave empty to not count them.">
               <input name="stock" type="number" min="0" step="1" inputMode="numeric" value={form.stock} onChange={set('stock')} placeholder="Not counted" />
             </Field>

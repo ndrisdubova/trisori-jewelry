@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Banknote, Check, ShoppingBag, Tag, X } from 'lucide-react';
 import EmptyState from '../components/EmptyState.jsx';
@@ -7,11 +7,12 @@ import ItemThumb from '../components/ItemThumb.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useStore } from '../context/StoreContext.jsx';
 import { MAX_PER_ORDER, maxQty, useProducts } from '../lib/catalog.js';
-import { computeDiscount, findCoupon } from '../lib/coupons.js';
+import { computeDiscount, describeCoupon, findCoupon, forgetPromo, rememberedPromo } from '../lib/coupons.js';
 import { formatMoney, formatPrice } from '../lib/format.js';
 import { lineKey, validPersonalization } from '../lib/personalize.js';
 import useTitle from '../lib/useTitle.js';
 import { useI18n } from '../i18n/index.jsx';
+import Price from '../components/Price.jsx';
 
 function Field({ label, error, optional, wide, children }) {
   const { t } = useI18n();
@@ -82,19 +83,35 @@ export default function Checkout() {
     if (errors[key]) setErrors((er) => ({ ...er, [key]: undefined }));
   };
 
-  const applyPromo = async () => {
-    if (applying || !promo.trim()) return;
+  const applyPromo = async (code = promo) => {
+    if (applying || !code.trim()) return;
     setApplying(true);
     setPromoError('');
     try {
-      setCoupon(await findCoupon(promo, subtotal));
+      setCoupon(await findCoupon(code, subtotal, user.email));
       setPromo('');
     } catch (err) {
+      setPromo(code);
       setPromoError(t(err.message, err.vars));
     } finally {
       setApplying(false);
     }
   };
+
+  // A code from an email link ("Shop now") is filled in and applied once.
+  const triedRemembered = useRef(false);
+  useEffect(() => {
+    const code = rememberedPromo();
+    if (triedRemembered.current || !code || items.length === 0) return;
+    triedRemembered.current = true;
+    applyPromo(code);
+  });
+
+  const removeCoupon = () => {
+    setCoupon(null);
+    forgetPromo();
+  };
+  const couponText = coupon ? describeCoupon(coupon) : null;
 
   const submit = async (e) => {
     e.preventDefault();
@@ -113,7 +130,7 @@ export default function Checkout() {
     if (coupon) {
       // Re-check in case the code was switched off or expired meanwhile.
       try {
-        await findCoupon(coupon.code, subtotal);
+        await findCoupon(coupon.code, subtotal, user.email);
       } catch (err) {
         setCoupon(null);
         setPromoError(`${coupon.code}: ${t(err.message, err.vars)} ${t('Your total has been updated.')}`);
@@ -159,6 +176,7 @@ export default function Checkout() {
       );
       return;
     }
+    if (coupon) forgetPromo();
     navigate(`/order-complete/${order.id}`, { replace: true });
   };
 
@@ -258,10 +276,10 @@ export default function Checkout() {
                   <span className="coupon__text">
                     <strong>{coupon.code}</strong>
                     <span>
-                      {t(coupon.description)} · {t('You save {amount}', { amount: formatMoney(discount) })}
+                      {t(couponText.text, couponText.vars)} · {t('You save {amount}', { amount: formatMoney(discount) })}
                     </span>
                   </span>
-                  <button type="button" className="text-btn" onClick={() => setCoupon(null)}>
+                  <button type="button" className="text-btn" onClick={removeCoupon}>
                     <X size={15} /> {t('Remove')}
                   </button>
                 </div>
@@ -289,7 +307,7 @@ export default function Checkout() {
                     <button
                       type="button"
                       className={`btn btn--small ${promo.trim() ? 'btn--dark' : 'btn--muted'}`}
-                      onClick={applyPromo}
+                      onClick={() => applyPromo()}
                       disabled={!promo.trim() || applying}
                     >
                       {applying ? <span className="spinner" aria-hidden="true" /> : t('Apply')}
@@ -312,7 +330,7 @@ export default function Checkout() {
                     <span className="muted small">{t('Qty {n}', { n: qty })}</span>
                     <Engraving value={personalization} />
                   </span>
-                  <span>{formatPrice(product.price * qty)}</span>
+                  <Price product={product} qty={qty} badge={false} className="price--stack" />
                 </li>
               ))}
             </ul>

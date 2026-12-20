@@ -13,6 +13,7 @@ import { useEffect } from 'react';
 import { sha256 } from '../lib/sha256.js';
 import { read, useStored, write } from '../lib/db.js';
 import { KEYS } from '../lib/keys.js';
+import { forgetServer, tryConnectServer } from './server.js';
 
 // The admin signs in like any customer, with this email, on the website or at /admin.
 export const ADMIN_EMAIL = 'admin@trisori.com';
@@ -112,6 +113,7 @@ export async function signInAsAdmin(email, password) {
     throw new Error('Incorrect email or password.');
   }
   clearFailures('admin');
+  await tryConnectServer(password); // for the pages that need the server (Coupons)
   return startAdminSession(password);
 }
 
@@ -121,6 +123,7 @@ export const adminSignIn = (email, password) => signInAsAdmin(email, password);
 // Ends admin rights (when someone else signs in, or the admin signs out).
 export const endAdminSession = () => {
   if (read(SESSION_KEY, null)) write(SESSION_KEY, undefined);
+  forgetServer();
 };
 
 // Signs the admin out of the admin and the website.
@@ -136,7 +139,7 @@ export const isAdmin = () => valid(read(SESSION_KEY, null), read(KEYS.session, n
 export function clearStaleAdminSession() {
   const session = read(SESSION_KEY, null);
   const signedIn = read(KEYS.session, null);
-  if (session && !valid(session, signedIn)) write(SESSION_KEY, undefined);
+  if (session && !valid(session, signedIn)) endAdminSession();
   if (signedIn === ADMIN_EMAIL && !valid(session, signedIn)) write(KEYS.session, undefined);
 }
 

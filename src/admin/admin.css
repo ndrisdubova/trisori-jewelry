@@ -1183,3 +1183,182 @@
   height: 110px;
   margin-bottom: 20px;
 }
+
+/* ---------- Discounts and coupons ---------- */
+
+.a-pill.is-sale {
+  background: color-mix(in srgb, var(--a-gold) 18%, transparent);
+  color: var(--a-gold);
+}
+.a-sale-price {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 6px;
+}
+/* Product form: what customers will see. */
+.a-price-preview {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--a-hover);
+}
+.a-price-preview .a-btn {
+  margin-left: auto;
+}
+
+.a-block {
+  display: block;
+}
+.a-block svg {
+  vertical-align: -2px;
+}
+.a-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: var(--a-text);
+  text-decoration: none;
+}
+.a-code:hover {
+  text-decoration: underline;
+}
+.a-alert {
+  color: var(--a-danger);
+  border-color: color-mix(in srgb, var(--a-danger) 40%, var(--a-border));
+  margin-bottom: 14px;
+}
+.a-connect {
+  max-width: 420px;
+  display: grid;
+  gap: 14px;
+}
+.a-connect .a-btn {
+  justify-self: start;
+}
+.a-section--first {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+.a-section .a-segment {
+  justify-self: start;
+}
+.a-setting--inline {
+  flex-wrap: nowrap;
+}
+.a-setting--inline > div:first-child {
+  flex: 1 1 auto;
+}
+.a-coupon-preview {
+  justify-self: start;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px dashed var(--a-gold);
+  color: var(--a-gold);
+  font-weight: 600;
+  font-size: 13px;
+}
+
+/* Email addresses as chips */
+.a-emails-wrap {
+  display: grid;
+  gap: 5px;
+}
+.a-emails {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 5px 8px;
+  border: 1px solid var(--a-border);
+  border-radius: 8px;
+  background: var(--a-surface);
+}
+.a-emails:focus-within {
+  border-color: var(--a-text-2);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--a-focus) 18%, transparent);
+}
+.a-emails.has-error {
+  border-color: var(--a-danger);
+}
+.admin .a-emails input {
+  flex: 1 1 160px;
+  min-width: 120px;
+  height: 28px;
+  min-height: 0;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+.a-emails__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 4px 2px 10px;
+  border-radius: 999px;
+  background: var(--a-hover);
+  font-size: 13px;
+}
+.a-emails__chip button {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--a-text-2);
+  cursor: pointer;
+}
+.a-emails__chip button:hover {
+  background: var(--a-border);
+  color: var(--a-text);
+}
+
+/* Send dialog */
+.a-dialog__box--wide {
+  width: min(520px, 100%);
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+}
+.a-checks {
+  display: grid;
+  gap: 4px;
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.a-checks legend {
+  margin-bottom: 4px;
+}
+.a-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.a-check:hover {
+  background: var(--a-hover);
+}
+.a-check > span:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.a-field .a-segment {
+  align-self: flex-start;
+}
+/* A form without a side panel (coupons): one column, buttons below. */
+.a-form.a-form--single {
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 760px;
+}
