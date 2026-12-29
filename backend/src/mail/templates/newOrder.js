@@ -1,19 +1,5 @@
 import { env } from '../../config/env.js';
-import { esc, when } from './layout.js';
-
-const fmt = (n = 0) => {
-  const [whole, cents] = Math.abs(n).toFixed(2).split('.');
-  return `${n < 0 ? '−' : ''}${whole.replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0')},${cents}\u00a0€`;
-};
-
-const FONTS = {
-  script: 'Dorëshkrim',
-  'bold-script': 'Dorëshkrim i trashë',
-  handwritten: 'Shkrim dore',
-  classic: 'Klasike',
-  roman: 'Romake',
-  modern: 'Moderne',
-};
+import { FONTS, esc, money as fmt, when } from './layout.js';
 
 const GOLD = '#a7805a';
 const INK = '#1d1d1f';

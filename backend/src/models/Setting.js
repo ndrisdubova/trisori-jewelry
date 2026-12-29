@@ -1,15 +1,14 @@
-import mongoose from 'mongoose';
+import { fromJson, one, query, toJson } from '../config/db.js';
 
-const settingSchema = new mongoose.Schema({
-  key: { type: String, required: true, unique: true },
-  value: { type: mongoose.Schema.Types.Mixed },
-});
-
-export const Setting = mongoose.models.Setting ?? mongoose.model('Setting', settingSchema);
-
-export async function getSetting(key, fallback) {
-  const doc = await Setting.findOne({ key }).lean();
-  return doc ? doc.value : fallback;
+export async function getSetting(name, fallback) {
+  const row = await one('SELECT value FROM settings WHERE name = ?', [name]);
+  return row ? fromJson(row.value, fallback) : fallback;
 }
 
-export const setSetting = (key, value) => Setting.updateOne({ key }, { $set: { value } }, { upsert: true });
+export const setSetting = (name, value, conn) =>
+  (conn ?? { query })
+    .query('INSERT INTO settings (name, value) VALUES (?, ?) ON DUPLICATE KEY UPDATE value = ?', [
+      name,
+      toJson(value),
+      toJson(value),
+    ]);

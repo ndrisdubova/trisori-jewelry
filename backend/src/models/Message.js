@@ -1,20 +1,25 @@
-import mongoose from 'mongoose';
+import { query } from '../config/db.js';
 
-const messageSchema = new mongoose.Schema({
-  name: String,
-  email: String,
-  phone: { type: String, default: '' },
-  reason: String,
-  piece: { type: String, default: '' },
-  message: String,
-  page: { type: String, default: '' },
-  read: { type: Boolean, default: false },
-  sentAt: { type: String, required: true },
+export const messagePublic = (r) => ({
+  id: String(r.id),
+  name: r.name,
+  email: r.email,
+  phone: r.phone,
+  reason: r.reason,
+  piece: r.piece,
+  message: r.message,
+  page: r.page,
+  read: Boolean(r.is_read),
+  sentAt: r.sent_at,
 });
 
-messageSchema.methods.toPublic = function toPublic() {
-  const { _id, __v, ...rest } = this.toObject();
-  return { id: String(_id), ...rest };
-};
+export async function addMessage(m) {
+  const result = await query(
+    'INSERT INTO messages (name, email, phone, reason, piece, message, page, is_read, sent_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    [m.name ?? '', m.email ?? '', m.phone ?? '', m.reason ?? '', m.piece ?? '', m.message ?? '', m.page ?? '', m.read ? 1 : 0, m.sentAt]
+  );
+  return result.insertId;
+}
 
-export const Message = mongoose.models.Message ?? mongoose.model('Message', messageSchema);
+export const listMessages = async () =>
+  (await query('SELECT * FROM messages ORDER BY sent_at DESC, id DESC')).map(messagePublic);

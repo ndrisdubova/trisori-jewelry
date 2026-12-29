@@ -8,6 +8,20 @@ export const esc = (value) =>
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
 
+export const money = (n = 0) => {
+  const [whole, cents] = Math.abs(n).toFixed(2).split('.');
+  return `${n < 0 ? '−' : ''}${whole.replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0')},${cents}\u00a0€`;
+};
+
+export const FONTS = {
+  script: 'Dorëshkrim',
+  'bold-script': 'Dorëshkrim i trashë',
+  handwritten: 'Shkrim dore',
+  classic: 'Klasike',
+  roman: 'Romake',
+  modern: 'Moderne',
+};
+
 export const COLORS = { gold: '#a7805a', ink: '#1d1d1f', muted: '#6e6e73', line: '#e5e5ea' };
 
 export const when = (ts) =>

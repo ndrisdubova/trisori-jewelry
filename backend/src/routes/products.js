@@ -1,7 +1,8 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { requireAdmin } from '../auth/admin.js';
-import { Product } from '../models/Product.js';
+import { one, query, transaction } from '../config/db.js';
+import { PRODUCT_COLUMNS, cleanProduct as clean, findProduct, productExists, productList, productRow } from '../models/Product.js';
 import { getSetting, setSetting } from '../models/Setting.js';
 
 const router = Router();
@@ -36,8 +37,6 @@ export const productSchema = z.object({
     .nullish(),
 });
 
-const clean = (p) => Object.fromEntries(Object.entries(p).filter(([, v]) => v !== null && v !== undefined && v !== ''));
-
 export const slugify = (name) =>
   String(name)
     .toLowerCase()
@@ -50,21 +49,23 @@ export const slugify = (name) =>
 async function uniqueId(name) {
   const base = slugify(name);
   let id = base;
-  for (let n = 2; await Product.exists({ id }); n += 1) id = `${base}-${n}`;
+  for (let n = 2; await productExists(id); n += 1) id = `${base}-${n}`;
   return id;
 }
-
-export const productList = async () => (await Product.find().sort({ position: 1, _id: 1 })).map((p) => p.toPublic());
 
 const invalid = (res, error) =>
   res.status(400).json({ error: 'Please check the product.', fields: z.flattenError(error).fieldErrors });
 
 export async function replaceCatalog(products) {
-  await Product.deleteMany({});
-  if (products.length) {
-    await Product.insertMany(products.map((p, i) => ({ ...clean(p), position: i })));
-  }
-  await setSetting('catalogInitialized', true);
+  const now = Date.now();
+  await transaction(async (conn) => {
+    await conn.query('DELETE FROM products');
+    for (let i = 0; i < products.length; i += 100) {
+      const rows = products.slice(i, i + 100).map((p, j) => productRow(p, { position: i + j, updatedAt: now }));
+      await conn.query(`INSERT INTO products ${PRODUCT_COLUMNS} VALUES ?`, [rows]);
+    }
+    await setSetting('catalogInitialized', true, conn);
+  });
 }
 
 router.get('/products', async (req, res) => {
@@ -83,8 +84,10 @@ router.post('/admin/products/init', async (req, res) => {
 });
 
 router.post('/admin/products/reset', async (req, res) => {
-  await Product.deleteMany({});
-  await setSetting('catalogInitialized', false);
+  await transaction(async (conn) => {
+    await conn.query('DELETE FROM products');
+    await setSetting('catalogInitialized', false, conn);
+  });
   res.json({ ok: true });
 });
 
@@ -94,31 +97,35 @@ router.post('/admin/products', async (req, res) => {
   }
   const parsed = productSchema.safeParse(req.body);
   if (!parsed.success) return invalid(res, parsed.error);
-  const first = await Product.findOne().sort({ position: 1 });
-  const product = await Product.create({
-    ...clean(parsed.data),
-    id: await uniqueId(parsed.data.name),
-    position: (first?.position ?? 0) - 1,
-  });
-  res.status(201).json({ product: product.toPublic(), products: await productList() });
+  const first = await one('SELECT MIN(position) AS position FROM products');
+  const id = await uniqueId(parsed.data.name);
+  await query(`INSERT INTO products ${PRODUCT_COLUMNS} VALUES (?)`, [
+    productRow({ ...clean(parsed.data), id }, { position: (first?.position ?? 0) - 1 }),
+  ]);
+  res.status(201).json({ product: await findProduct(id), products: await productList() });
 });
 
 router.put('/admin/products/:id', async (req, res) => {
-  const product = await Product.findOne({ id: req.params.id });
-  if (!product) return res.status(404).json({ error: 'This product no longer exists.' });
+  const existing = await one('SELECT id, position, created_at FROM products WHERE id = ?', [req.params.id]);
+  if (!existing) return res.status(404).json({ error: 'This product no longer exists.' });
   const parsed = productSchema.safeParse(req.body);
   if (!parsed.success) return invalid(res, parsed.error);
-  const data = { ...parsed.data, id: product.id };
-  const keep = { _id: product._id, id: product.id, position: product.position, createdAt: product.createdAt };
-  await Product.replaceOne({ _id: product._id }, { ...clean(data), ...keep });
-  const saved = await Product.findById(product._id);
-  res.json({ product: saved.toPublic(), products: await productList() });
+  const [, position, name, category, price, regularPrice, stock, details, , updatedAt] = productRow(
+    { ...parsed.data, id: existing.id },
+    { position: existing.position, createdAt: existing.created_at }
+  );
+  await query(
+    'UPDATE products SET position = ?, name = ?, category = ?, price = ?, regular_price = ?, stock = ?, details = ?, updated_at = ? WHERE id = ?',
+    [position, name, category, price, regularPrice, stock, details, updatedAt, existing.id]
+  );
+  res.json({ product: await findProduct(existing.id), products: await productList() });
 });
 
 router.delete('/admin/products/:id', async (req, res) => {
-  const { deletedCount } = await Product.deleteOne({ id: req.params.id });
-  if (!deletedCount) return res.status(404).json({ error: 'This product no longer exists.' });
+  const { affectedRows } = await query('DELETE FROM products WHERE id = ?', [req.params.id]);
+  if (!affectedRows) return res.status(404).json({ error: 'This product no longer exists.' });
   res.json({ products: await productList() });
 });
+
 
 export default router;

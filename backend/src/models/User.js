@@ -1,25 +1,26 @@
-import mongoose from 'mongoose';
+import { fromJson, one } from '../config/db.js';
 
-const opts = { _id: false };
-const legacySchema = new mongoose.Schema({ salt: String, hash: String }, opts);
-const addressSchema = new mongoose.Schema(
-  { fullName: String, phone: String, street: String, city: String, notes: String },
-  opts
-);
+export function userFromRow(r) {
+  if (!r) return null;
+  return {
+    id: r.id,
+    email: r.email,
+    name: r.name,
+    role: r.role,
+    passwordHash: r.password_hash,
+    legacy: r.legacy_salt && r.legacy_hash ? { salt: r.legacy_salt, hash: r.legacy_hash } : null,
+    reset: r.reset_token_hash ? { tokenHash: r.reset_token_hash, expiresAt: r.reset_expires_at } : null,
+    photo: r.photo ?? null,
+    address: fromJson(r.address),
+    createdAt: r.created_at,
+  };
+}
 
-const userSchema = new mongoose.Schema({
-  email: { type: String, required: true, unique: true, lowercase: true, trim: true },
-  name: { type: String, required: true, trim: true },
-  role: { type: String, enum: ['customer', 'admin'], default: 'customer' },
-  passwordHash: { type: String, default: null },
-  legacy: { type: legacySchema, default: undefined },
-  photo: { type: String, default: null },
-  address: { type: addressSchema, default: null },
-  createdAt: { type: Number, default: () => Date.now() },
-});
+export const userPublic = (u) => ({ name: u.name, email: u.email, createdAt: u.createdAt, photo: u.photo ?? null });
 
-userSchema.methods.toPublic = function toPublic() {
-  return { name: this.name, email: this.email, createdAt: this.createdAt, photo: this.photo ?? null };
-};
-
-export const User = mongoose.models.User ?? mongoose.model('User', userSchema);
+export async function findUser(email, role) {
+  const row = role
+    ? await one('SELECT * FROM users WHERE email = ? AND role = ?', [email, role])
+    : await one('SELECT * FROM users WHERE email = ?', [email]);
+  return userFromRow(row);
+}

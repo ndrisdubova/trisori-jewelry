@@ -1,10 +1,10 @@
 import { randomInt } from 'node:crypto';
 import { Router } from 'express';
 import { rateLimit } from 'express-rate-limit';
-import mongoose from 'mongoose';
 import { z } from 'zod';
 import { adminConfigured, issueToken, passwordMatches, requireAdmin } from '../auth/admin.js';
-import { Coupon } from '../models/Coupon.js';
+import { isDuplicate, query } from '../config/db.js';
+import { couponCodeTaken, couponForAdmin, findCouponById, listCoupons } from '../models/Coupon.js';
 import { clearFails, lockedFor, recordFail } from '../models/LoginGuard.js';
 import { env } from '../config/env.js';
 import { locked } from './auth.js';
@@ -52,6 +52,7 @@ const fields = {
   type: z.enum(['percent', 'fixed']),
   value: z.number().finite().positive().max(100_000),
   minSubtotal: z.number().finite().min(0).max(1_000_000),
+  maxUses: z.number().int().min(1).max(1_000_000).nullable(),
   expiresAt: z.number().int().positive().nullable(),
   active: z.boolean(),
   customers: z.array(email).max(500),
@@ -66,6 +67,7 @@ const createSchema = z
     ...fields,
     code: fields.code.default(''),
     minSubtotal: fields.minSubtotal.default(0),
+    maxUses: fields.maxUses.default(null),
     expiresAt: fields.expiresAt.default(null),
     active: fields.active.default(true),
     customers: fields.customers.default([]),
@@ -78,35 +80,32 @@ const updateSchema = z.object(fields).partial();
 const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const randomCode = () => `TR-${Array.from({ length: 6 }, () => ALPHABET[randomInt(ALPHABET.length)]).join('')}`;
 
-const forAdmin = (c) => ({
-  id: c.id,
-  code: c.code,
-  type: c.type,
-  value: c.value,
-  minSubtotal: c.minSubtotal,
-  expiresAt: c.expiresAt ? c.expiresAt.getTime() : null,
-  active: c.active,
-  customers: c.customers,
-  oncePerCustomer: c.oncePerCustomer,
-  note: c.note,
-  uses: c.uses.map((u) => ({ email: u.email, orderId: u.orderId, at: u.at?.getTime() })),
-  sent: c.sent.map((s) => ({ email: s.email, lang: s.lang, at: s.at?.getTime() })),
-  createdAt: c.createdAt?.getTime(),
-});
-
 const invalid = (res, error) =>
   res.status(400).json({ error: 'Please check the fields.', fields: z.flattenError(error).fieldErrors });
 
 const duplicate = (res) => res.status(409).json({ error: 'A coupon with this code already exists.', fields: { code: ['A coupon with this code already exists.'] } });
 
-async function findById(id) {
-  return mongoose.isValidObjectId(id) ? Coupon.findById(id) : null;
-}
-
 router.get('/coupons', async (req, res) => {
-  const coupons = await Coupon.find().sort({ createdAt: -1 });
-  res.json({ coupons: coupons.map(forAdmin) });
+  res.json({ coupons: (await listCoupons()).map(couponForAdmin) });
 });
+
+const COLUMN = {
+  code: 'code',
+  type: 'type',
+  value: 'value',
+  minSubtotal: 'min_subtotal',
+  maxUses: 'max_uses',
+  expiresAt: 'expires_at',
+  active: 'active',
+  customers: 'customers',
+  oncePerCustomer: 'once_per_customer',
+  note: 'note',
+};
+const toColumn = (key, value) => {
+  if (key === 'customers') return JSON.stringify(value);
+  if (key === 'active' || key === 'oncePerCustomer') return value ? 1 : 0;
+  return value;
+};
 
 router.post('/coupons', async (req, res) => {
   const parsed = createSchema.safeParse(req.body);
@@ -114,44 +113,55 @@ router.post('/coupons', async (req, res) => {
   const data = { ...parsed.data, customers: [...new Set(parsed.data.customers)] };
   if (!data.code) {
     do data.code = randomCode();
-    while (await Coupon.exists({ code: data.code }));
-  } else if (await Coupon.exists({ code: data.code })) {
+    while (await couponCodeTaken(data.code));
+  } else if (await couponCodeTaken(data.code)) {
     return duplicate(res);
   }
+  const keys = Object.keys(COLUMN);
+  const now = Date.now();
   try {
-    const coupon = await Coupon.create(data);
-    res.status(201).json({ coupon: forAdmin(coupon) });
+    const result = await query(
+      `INSERT INTO coupons (${keys.map((k) => COLUMN[k]).join(', ')}, created_at, updated_at) VALUES (?)`,
+      [[...keys.map((k) => toColumn(k, data[k])), now, now]]
+    );
+    res.status(201).json({ coupon: couponForAdmin(await findCouponById(result.insertId)) });
   } catch (err) {
-    if (err.code === 11000) return duplicate(res);
+    if (isDuplicate(err)) return duplicate(res);
     throw err;
   }
 });
 
 router.patch('/coupons/:id', async (req, res) => {
-  const coupon = await findById(req.params.id);
+  const coupon = await findCouponById(req.params.id);
   if (!coupon) return res.status(404).json({ error: 'This coupon no longer exists.' });
   const parsed = updateSchema.safeParse(req.body);
   if (!parsed.success) return invalid(res, parsed.error);
   const changes = { ...parsed.data };
   if (changes.code === '') delete changes.code;
-  if (changes.code && changes.code !== coupon.code && (await Coupon.exists({ code: changes.code }))) return duplicate(res);
+  if (changes.code && changes.code !== coupon.code && (await couponCodeTaken(changes.code))) return duplicate(res);
   if (changes.customers) changes.customers = [...new Set(changes.customers)];
   const next = { type: changes.type ?? coupon.type, value: changes.value ?? coupon.value };
   if (!checkPercent(next)) return res.status(400).json({ error: 'A percentage can’t be over 100.', fields: { value: ['A percentage can’t be over 100.'] } });
-  coupon.set(changes);
-  try {
-    await coupon.save();
-  } catch (err) {
-    if (err.code === 11000) return duplicate(res);
-    throw err;
+  const keys = Object.keys(changes).filter((k) => k in COLUMN);
+  if (keys.length) {
+    try {
+      await query(`UPDATE coupons SET ${keys.map((k) => `${COLUMN[k]} = ?`).join(', ')}, updated_at = ? WHERE id = ?`, [
+        ...keys.map((k) => toColumn(k, changes[k])),
+        Date.now(),
+        coupon.id,
+      ]);
+    } catch (err) {
+      if (isDuplicate(err)) return duplicate(res);
+      throw err;
+    }
   }
-  res.json({ coupon: forAdmin(coupon) });
+  res.json({ coupon: couponForAdmin(await findCouponById(coupon.id)) });
 });
 
 router.delete('/coupons/:id', async (req, res) => {
-  const coupon = await findById(req.params.id);
+  const coupon = await findCouponById(req.params.id);
   if (!coupon) return res.status(404).json({ error: 'This coupon no longer exists.' });
-  await coupon.deleteOne();
+  await query('DELETE FROM coupons WHERE id = ?', [coupon.id]);
   res.status(204).end();
 });
 
@@ -162,7 +172,7 @@ const sendSchema = z.object({
 });
 
 router.post('/coupons/:id/send', async (req, res) => {
-  const coupon = await findById(req.params.id);
+  const coupon = await findCouponById(req.params.id);
   if (!coupon) return res.status(404).json({ error: 'This coupon no longer exists.' });
   const parsed = sendSchema.safeParse(req.body);
   if (!parsed.success) return invalid(res, parsed.error);
@@ -176,7 +186,10 @@ router.post('/coupons/:id/send', async (req, res) => {
     }
   }
   if (!coupon.active) return res.status(400).json({ error: 'This coupon is switched off. Switch it on before sending it.' });
-  if (coupon.expiresAt && coupon.expiresAt.getTime() < Date.now()) {
+  if (coupon.maxUses && coupon.uses.length >= coupon.maxUses) {
+    return res.status(400).json({ error: 'This coupon has been used up. Raise how many times it can be used before sending it.' });
+  }
+  if (coupon.expiresAt && coupon.expiresAt < Date.now()) {
     return res.status(400).json({ error: 'This coupon has expired. Change its end date before sending it.' });
   }
 
@@ -186,22 +199,23 @@ router.post('/coupons/:id/send', async (req, res) => {
   for (const to of emails) {
     try {
       await sendMail({ to, subject, html, text });
-      sent.push({ email: to, lang, at: new Date() });
+      sent.push({ email: to, lang, at: Date.now() });
     } catch (err) {
       console.error(`Coupon ${coupon.code}: could not email ${to}: ${err.message}`);
       failed.push(to);
     }
   }
   if (sent.length) {
-    coupon.sent.push(...sent);
-    await coupon.save();
+    await query('INSERT INTO coupon_sends (coupon_id, email, lang, sent_at) VALUES ?', [
+      sent.map((x) => [coupon.id, x.email, x.lang, x.at]),
+    ]);
   }
   console.log(`Coupon ${coupon.code} emailed to ${sent.length} of ${emails.length}`);
   res.status(failed.length && !sent.length ? 502 : 200).json({
     ...(failed.length && !sent.length ? { error: 'The emails could not be sent. Check the email settings.' } : {}),
     sent: sent.map((s) => s.email),
     failed,
-    coupon: forAdmin(coupon),
+    coupon: couponForAdmin(await findCouponById(coupon.id)),
   });
 });
 

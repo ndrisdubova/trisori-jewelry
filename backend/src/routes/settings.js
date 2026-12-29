@@ -2,7 +2,8 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { requireAdmin } from '../auth/admin.js';
 import { getSetting, setSetting } from '../models/Setting.js';
-import { User } from '../models/User.js';
+import { query } from '../config/db.js';
+import { userFromRow, userPublic } from '../models/User.js';
 
 const router = Router();
 
@@ -18,8 +19,8 @@ router.patch('/admin/settings', requireAdmin, async (req, res) => {
 });
 
 router.get('/admin/customers', requireAdmin, async (req, res) => {
-  const users = await User.find({ role: 'customer' }).sort({ createdAt: -1 });
-  res.json({ customers: users.map((u) => u.toPublic()) });
+  const rows = await query("SELECT * FROM users WHERE role = 'customer' ORDER BY created_at DESC");
+  res.json({ customers: rows.map((r) => userPublic(userFromRow(r))) });
 });
 
 export default router;

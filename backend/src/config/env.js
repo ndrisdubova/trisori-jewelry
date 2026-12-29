@@ -1,3 +1,9 @@
+import { existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
+const envFile = fileURLToPath(new URL('../../.env', import.meta.url));
+if (existsSync(envFile)) process.loadEnvFile(envFile);
+
 const required = (name) => {
   const value = process.env[name]?.trim();
   if (!value) {
@@ -8,10 +14,22 @@ const required = (name) => {
 
 const optional = (name, fallback = '') => process.env[name]?.trim() || fallback;
 
+const siteUrl = optional('SITE_URL', optional('CLIENT_ORIGIN', 'http://localhost:5173').split(',')[0].trim()).replace(
+  /\/+$/,
+  ''
+);
+
 export const env = Object.freeze({
   nodeEnv: process.env.NODE_ENV ?? 'development',
   port: Number(process.env.PORT) || 4000,
-  mongoUri: required('MONGODB_URI'),
+  db: {
+    host: optional('DB_HOST', 'localhost'),
+    socket: optional('DB_SOCKET'),
+    port: Number(process.env.DB_PORT) || 3306,
+    database: required('DB_NAME'),
+    user: required('DB_USER'),
+    password: process.env.DB_PASSWORD ?? '',
+  },
   clientOrigins: optional('CLIENT_ORIGIN', 'http://localhost:5173')
     .split(',')
     .map((o) => o.trim())
@@ -29,10 +47,10 @@ export const env = Object.freeze({
   adminOrdersUrl: optional('ADMIN_ORDERS_URL', 'http://localhost:5173/admin/orders'),
   storeTimeZone: optional('STORE_TIMEZONE', 'Europe/Tirane'),
 
-  siteUrl: optional('SITE_URL', optional('CLIENT_ORIGIN', 'http://localhost:5173').split(',')[0].trim()).replace(
-    /\/+$/,
-    ''
-  ),
+  siteUrl,
+  publicApiUrl: optional('PUBLIC_API_URL', `${siteUrl}/api`).replace(/\/+$/, ''),
+
+  newsletterPauseMs: Math.max(0, Number(process.env.NEWSLETTER_PAUSE_MS ?? 1500) || 0),
 
   adminEmail: optional('ADMIN_EMAIL', 'admin@trisori.com').toLowerCase(),
   adminPasswordHash: optional('ADMIN_PASSWORD_HASH'),

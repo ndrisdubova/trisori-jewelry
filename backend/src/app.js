@@ -10,7 +10,6 @@ import messagesRouter, { adminMessages } from './routes/messages.js';
 import newsletterRouter from './routes/newsletter.js';
 import settingsRouter from './routes/settings.js';
 import mediaRouter from './routes/media.js';
-import importRouter from './routes/import.js';
 import couponsRouter from './routes/coupons.js';
 import adminRouter from './routes/admin.js';
 import { errorHandler, notFound } from './middleware/errors.js';
@@ -28,8 +27,12 @@ app.use(
   })
 );
 
+app.use((req, res, next) => {
+  if (req.url !== '/api' && !req.url.startsWith('/api/')) req.url = `/api${req.url === '/' ? '' : req.url}`;
+  next();
+});
+
 app.use('/api', mediaRouter);
-app.use('/api', importRouter);
 
 app.use(express.json({ limit: '1mb' }));
 
