@@ -51,10 +51,10 @@ export const listCoupons = async () =>
 export const couponCodeTaken = async (code) =>
   (await query('SELECT 1 AS x FROM coupons WHERE code = ?', [code])).length > 0;
 
-export function couponProblem(coupon, email, subtotal) {
+export function couponProblem(coupon, email, subtotal, { guest = false } = {}) {
   const who = String(email ?? '').trim().toLowerCase();
   if (!coupon.active) return { reason: 'invalid' };
-  if (coupon.customers.length && !coupon.customers.includes(who)) return { reason: 'invalid' };
+  if (coupon.customers.length && (guest || !coupon.customers.includes(who))) return { reason: 'invalid' };
   if (coupon.expiresAt && coupon.expiresAt < Date.now()) return { reason: 'expired' };
   if (coupon.maxUses && coupon.uses.length >= coupon.maxUses) return { reason: 'used_up' };
   if (coupon.oncePerCustomer && who && coupon.uses.some((u) => u.email === who)) return { reason: 'used' };

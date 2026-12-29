@@ -18,8 +18,16 @@ export function getAllOrders() {
   return keysWithPrefix(prefix)
     .flatMap((key) => {
       const email = key.slice(prefix.length);
+      if (email === 'guest') {
+        return read(key, []).map((order) => ({
+          ...order,
+          guest: true,
+          owner: email,
+          customer: { email: '', name: order.address?.fullName ?? 'Guest', guest: true },
+        }));
+      }
       const customer = { email, name: users[email]?.name ?? email };
-      return read(key, []).map((order) => ({ ...order, customer }));
+      return read(key, []).map((order) => ({ ...order, owner: email, customer }));
     })
     .sort((a, b) => b.createdAt - a.createdAt);
 }

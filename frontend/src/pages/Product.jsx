@@ -1,8 +1,10 @@
 import { useId, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Award, Banknote, Check, ChevronLeft, Gift, Mail, ShoppingBag, Sparkles, Truck } from 'lucide-react';
+import { Award, Banknote, Check, ChevronLeft, Gift, Mail, Ruler, ShoppingBag, Sparkles, Truck } from 'lucide-react';
+import Modal from '../components/Modal.jsx';
+import RingSizeGuide from '../components/RingSizeGuide.jsx';
+import { hasSizes, sizeLabel } from '../lib/sizes.js';
 import QuantityStepper from '../components/QuantityStepper.jsx';
-import { useAuth } from '../context/AuthContext.jsx';
 import { useStore } from '../context/StoreContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
 import { flyToBag } from '../lib/flyToBag.js';
@@ -31,6 +33,38 @@ const DETAILS = [
   { icon: Gift, text: 'Presented in the Trisori signature box' },
   { icon: Sparkles, text: 'Complimentary cleaning and polishing, for life' },
 ];
+
+function SizePicker({ product, size, setSize, error, groupRef, onGuide }) {
+  const { t } = useI18n();
+  return (
+    <div className={`sizes ${error ? 'has-error' : ''}`}>
+      <div className="sizes__head">
+        <span className="field__label" id={`sizes-${product.id}`}>
+          {t('Size')}
+          {size ? <span className="sizes__chosen"> · {sizeLabel(size)}</span> : null}
+        </span>
+        <button type="button" className="link sizes__guide" onClick={onGuide}>
+          <Ruler size={15} /> {t('How to measure your size?')}
+        </button>
+      </div>
+      <div className="sizes__grid" role="radiogroup" aria-labelledby={`sizes-${product.id}`} ref={groupRef} tabIndex={-1}>
+        {product.sizes.map((s) => (
+          <button
+            key={s}
+            type="button"
+            role="radio"
+            aria-checked={size === s}
+            className={`sizes__opt ${size === s ? 'is-active' : ''}`}
+            onClick={() => setSize(s)}
+          >
+            {sizeLabel(s)}
+          </button>
+        ))}
+      </div>
+      {error ? <span className="field__error">{error}</span> : null}
+    </div>
+  );
+}
 
 function Personalizer({ product, text, setText, fontId, setFontId, error, inputRef }) {
   const { t } = useI18n();
@@ -101,7 +135,6 @@ export default function Product() {
   const products = useProducts();
   const product = products.find((p) => p.id === id);
   useTitle(product?.name);
-  const { user } = useAuth();
   const { addToCart, roomFor } = useStore();
   const { showToast } = useToast();
   const navigate = useNavigate();
@@ -114,8 +147,22 @@ export default function Product() {
   const [fontId, setFontId] = useState(DEFAULT_FONT);
   const [error, setError] = useState('');
   const inputRef = useRef(null);
+  const [size, setSize] = useState('');
+  const [sizeError, setSizeError] = useState('');
+  const [guideOpen, setGuideOpen] = useState(false);
+  const sizesRef = useRef(null);
 
   if (!product) return <NotFound />;
+
+  const sized = hasSizes(product);
+  const pickSize = () => {
+    if (!sized) return null;
+    if (product.sizes.includes(size)) return size;
+    setSizeError(t('Please choose your size.'));
+    sizesRef.current?.focus();
+    sizesRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    return undefined;
+  };
 
   const personalize = () => {
     if (!product.personalize) return null;
@@ -140,21 +187,25 @@ export default function Product() {
   const related = products.filter((p) => p.category === product.category && p.id !== product.id);
 
   const handleAdd = () => {
+    const chosen = pickSize();
+    if (chosen === undefined) return;
     const personalization = personalize();
     if (product.personalize && !personalization) return;
-    const room = roomFor(product, personalization);
+    const room = roomFor(product, personalization, chosen);
     if (room <= 0) {
       showToast(t('Your bag already has all {n} you can order.', { n: max }));
       return;
     }
-    addToCart(product.id, Math.min(count, room), personalization);
+    addToCart(product.id, Math.min(count, room), personalization, chosen);
     flyToBag(imageRef.current);
     showToast(
       count > room
         ? t('Only {n} more could be added: that is all that’s left.', { n: room })
         : personalization
           ? t('{piece}, “{text}”, added to your bag', { piece: product.name, text: personalization.text })
-          : t('{piece} added to your bag', { piece: product.name })
+          : chosen
+            ? t('{piece}, size {size}, added to your bag', { piece: product.name, size: sizeLabel(chosen) })
+            : t('{piece} added to your bag', { piece: product.name })
     );
     setAdded(true);
     clearTimeout(addedTimer.current);
@@ -162,13 +213,15 @@ export default function Product() {
   };
 
   const handleBuyNow = () => {
+    const chosen = pickSize();
+    if (chosen === undefined) return;
     const personalization = personalize();
     if (product.personalize && !personalization) return;
     const words = personalization
       ? `&text=${encodeURIComponent(personalization.text)}&font=${personalization.font}`
       : '';
-    const checkout = `/checkout?buy=${product.id}&qty=${count}${words}`;
-    navigate(user ? checkout : `/login?next=${encodeURIComponent(checkout)}`);
+    const sizePart = chosen ? `&size=${encodeURIComponent(chosen)}` : '';
+    navigate(`/checkout?buy=${product.id}&qty=${count}${words}${sizePart}`);
   };
 
   return (
@@ -204,6 +257,20 @@ export default function Product() {
                 <p className="stock-note">{product.stock === 1 ? t('Only 1 left') : t('Only {n} left', { n: product.stock })}</p>
               ) : null}
               <p className="product__description">{product.description}</p>
+
+              {sized && !soldOut ? (
+                <SizePicker
+                  product={product}
+                  size={size}
+                  setSize={(s) => {
+                    setSize(s);
+                    setSizeError('');
+                  }}
+                  error={sizeError}
+                  groupRef={sizesRef}
+                  onGuide={() => setGuideOpen(true)}
+                />
+              ) : null}
 
               {product.personalize ? (
                 <Personalizer
@@ -264,6 +331,10 @@ export default function Product() {
           </div>
         </div>
       </section>
+
+      <Modal open={guideOpen} onClose={() => setGuideOpen(false)} title={t('How to find your ring size.')} size="large">
+        <RingSizeGuide />
+      </Modal>
 
       {related.length ? (
         <section className="section section--tight">

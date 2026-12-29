@@ -17,30 +17,45 @@ export const IMAGES = {
 export const CATEGORIES = [
   {
     id: 'rings',
+    all: 'All rings',
+    gold: 'Gold rings',
+    silver: 'Silver rings',
     name: 'Rings',
     blurb: 'Bands, twists and sculpted rings.',
     image: img('1622398925373-3f91b1e275f5', 900),
   },
   {
     id: 'necklaces',
+    all: 'All necklaces',
+    gold: 'Gold necklaces',
+    silver: 'Silver necklaces',
     name: 'Necklaces',
     blurb: 'Chains and pendants to layer or wear alone.',
     image: img('1783541507490-edb026e2a961', 900),
   },
   {
     id: 'earrings',
+    all: 'All earrings',
+    gold: 'Gold earrings',
+    silver: 'Silver earrings',
     name: 'Earrings',
     blurb: 'From everyday hoops to sculpted drops.',
     image: img('1727990865600-91f8cb8b0168', 900),
   },
   {
     id: 'bracelets',
+    all: 'All bracelets',
+    gold: 'Gold bracelets',
+    silver: 'Silver bracelets',
     name: 'Bracelets',
     blurb: 'Links, charms and fine chains.',
     image: img('1602173574767-37ac01994b2a', 900),
   },
   {
     id: 'personalized',
+    all: 'All personalized pieces',
+    gold: 'Gold personalized pieces',
+    silver: 'Silver personalized pieces',
     name: 'Personalized',
     blurb: 'Your name, number or words, in the font you choose.',
     image: img('1761211115639-54394f139142', 900),
@@ -52,6 +67,7 @@ const personalizedImage = (id) => `/images/personalized/${id}.jpg`;
 export const SEED_PRODUCTS = [
   {
     id: 'classic-gold-band',
+    sizes: ['48', '50', '52', '54', '56', '58', '60'],
     name: 'Classic Gold Band',
     category: 'rings',
     price: 690,
@@ -63,6 +79,7 @@ export const SEED_PRODUCTS = [
   },
   {
     id: 'twist-ring',
+    sizes: ['48', '50', '52', '54', '56', '58', '60'],
     name: 'Twist Ring',
     category: 'rings',
     price: 340,
@@ -73,6 +90,7 @@ export const SEED_PRODUCTS = [
   },
   {
     id: 'silver-duo-bands',
+    sizes: ['48', '50', '52', '54', '56', '58', '60'],
     name: 'Silver Duo Bands',
     category: 'rings',
     price: 160,
@@ -83,6 +101,7 @@ export const SEED_PRODUCTS = [
   },
   {
     id: 'textured-silver-band',
+    sizes: ['48', '50', '52', '54', '56', '58', '60'],
     name: 'Textured Silver Band',
     category: 'rings',
     price: 120,

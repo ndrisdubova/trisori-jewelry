@@ -5,7 +5,7 @@ import { useDbVersion } from '../../lib/db.js';
 import { ORDER_STEPS, STATUS_LABELS, getOrderStatus, itemCount, stepTime } from '../../lib/orders.js';
 import { useToast } from '../../context/ToastContext.jsx';
 import ItemThumb from '../../components/ItemThumb.jsx';
-import Engraving from '../../components/Engraving.jsx';
+import LineDetails from '../../components/LineDetails.jsx';
 import { getAllOrders, setOrderStatus } from '../data.js';
 import { Empty, PageHead } from '../ui.jsx';
 import { dateTime, money } from '../format.js';
@@ -70,7 +70,7 @@ function OrderPanel({ order, onStatus, onClose }) {
                 <span className="a-muted a-small">
                   {item.material} · Qty {item.qty}
                 </span>
-                <Engraving value={item.personalization} />
+                <LineDetails size={item.size} personalization={item.personalization} />
               </span>
               <span>{money(item.price * item.qty)}</span>
             </li>
@@ -98,10 +98,15 @@ function OrderPanel({ order, onStatus, onClose }) {
         <span className="a-field__label">Customer</span>
         <p>
           {address?.fullName ?? order.customer.name}
-          <br />
-          <a href={`mailto:${order.customer.email}`} className="a-link">
-            {order.customer.email}
-          </a>
+          {order.guest ? <span className="a-pill a-guest-pill">Guest · no account</span> : null}
+          {order.customer.email ? (
+            <>
+              <br />
+              <a href={`mailto:${order.customer.email}`} className="a-link">
+                {order.customer.email}
+              </a>
+            </>
+          ) : null}
           {address?.phone ? (
             <>
               <br />
@@ -159,13 +164,15 @@ export default function Orders() {
 
   const changeStatus = async (order, status) => {
     try {
-      const emailed = await setOrderStatus(order.customer.email, order.id, status);
+      const emailed = await setOrderStatus(order.owner ?? order.customer.email, order.id, status);
       const note =
         emailed === 'sent'
           ? ' · customer emailed'
           : emailed === 'failed'
             ? ' · the email to the customer could not be sent'
-            : '';
+            : emailed === 'no_email'
+              ? ' · no email to notify (guest without email)'
+              : '';
       showToast(`Order #${order.id}: ${STATUS_LABELS[status]}${note}`);
     } catch (err) {
       showToast(`Couldn’t change order #${order.id}: ${err.message}`);
@@ -221,7 +228,10 @@ export default function Orders() {
                       </button>
                       <span className="a-muted a-small a-block">{dateTime(o.createdAt)}</span>
                     </td>
-                    <td className="a-hide-sm">{o.customer.name}</td>
+                    <td className="a-hide-sm">
+                      {o.customer.name}
+                      {o.guest ? <span className="a-muted a-small a-block">Guest</span> : null}
+                    </td>
                     <td className="a-hide-sm">{itemCount(o)}</td>
                     <td>{money(o.total)}</td>
                     <td>

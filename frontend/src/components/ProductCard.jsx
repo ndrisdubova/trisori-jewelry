@@ -1,9 +1,9 @@
 import { useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Check, PenLine, ShoppingBag } from 'lucide-react';
+import { Check, PenLine, Ruler, ShoppingBag } from 'lucide-react';
+import { hasSizes } from '../lib/sizes.js';
 import MediaImg from './MediaImg.jsx';
 import { useI18n } from '../i18n/index.jsx';
-import { useAuth } from '../context/AuthContext.jsx';
 import { useStore } from '../context/StoreContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
 import { flyToBag } from '../lib/flyToBag.js';
@@ -12,7 +12,6 @@ import Price from './Price.jsx';
 
 export default function ProductCard({ product }) {
   const { t } = useI18n();
-  const { user } = useAuth();
   const { addToCart, roomFor } = useStore();
   const { showToast } = useToast();
   const navigate = useNavigate();
@@ -37,8 +36,7 @@ export default function ProductCard({ product }) {
   };
 
   const buy = () => {
-    const checkout = `/checkout?buy=${product.id}&qty=1`;
-    navigate(user ? checkout : `/login?next=${encodeURIComponent(checkout)}`);
+    navigate(`/checkout?buy=${product.id}&qty=1`);
   };
 
   return (
@@ -73,6 +71,10 @@ export default function ProductCard({ product }) {
         ) : product.personalize ? (
           <Link to={href} className="card__btn card__btn--dark card__btn--wide">
             <PenLine size={16} /> {t('Personalize')}
+          </Link>
+        ) : hasSizes(product) ? (
+          <Link to={href} className="card__btn card__btn--dark card__btn--wide">
+            <Ruler size={16} /> {t('Choose your size')}
           </Link>
         ) : (
           <>

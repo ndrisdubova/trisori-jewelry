@@ -1,7 +1,7 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { Banknote, ShoppingBag, X } from 'lucide-react';
 import EmptyState from '../components/EmptyState.jsx';
-import Engraving from '../components/Engraving.jsx';
+import LineDetails from '../components/LineDetails.jsx';
 import ItemThumb from '../components/ItemThumb.jsx';
 import QuantityStepper from '../components/QuantityStepper.jsx';
 import { useStore } from '../context/StoreContext.jsx';
@@ -41,7 +41,7 @@ export default function Bag() {
         ) : (
           <div className="bag">
             <ul className="bag__items">
-              {cartItems.map(({ key, product, qty, max, personalization }) => (
+              {cartItems.map(({ key, product, qty, max, personalization, size }) => (
                 <li key={key} className="bag-item">
                   <Link to={`/piece/${product.id}`} className="bag-item__media">
                     <ItemThumb productId={product.id} personalization={personalization} width={400} />
@@ -53,7 +53,7 @@ export default function Bag() {
                           {product.name}
                         </Link>
                         <p className="bag-item__meta">{product.material}</p>
-                        <Engraving value={personalization} />
+                        <LineDetails size={size} personalization={personalization} />
                         {isTracked(product) && product.stock <= LOW_STOCK ? (
                           <p className="bag-item__stock">
                             {product.stock === 1 ? t('Only 1 left') : t('Only {n} left', { n: product.stock })}
@@ -77,7 +77,7 @@ export default function Bag() {
                   </div>
                 </li>
               ))}
-              {unavailableItems.map(({ key, product, personalization }) => (
+              {unavailableItems.map(({ key, product, personalization, size }) => (
                 <li key={key} className="bag-item bag-item--unavailable">
                   <Link to={`/piece/${product.id}`} className="bag-item__media">
                     <ItemThumb productId={product.id} personalization={personalization} width={400} />
@@ -89,7 +89,7 @@ export default function Bag() {
                           {product.name}
                         </Link>
                         <p className="bag-item__meta">{product.material}</p>
-                        <Engraving value={personalization} />
+                        <LineDetails size={size} personalization={personalization} />
                         <p className="bag-item__stock">
                           {isSoldOut(product) ? t('Sold out') : t('No more left: the rest are in your bag above.')}
                         </p>

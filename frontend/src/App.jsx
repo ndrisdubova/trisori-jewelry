@@ -13,6 +13,7 @@ import Signup from './pages/Signup.jsx';
 import ForgotPassword from './pages/ForgotPassword.jsx';
 import ResetPassword from './pages/ResetPassword.jsx';
 import Unsubscribe from './pages/Unsubscribe.jsx';
+import RingSize from './pages/RingSize.jsx';
 import Bag from './pages/Bag.jsx';
 import Checkout from './pages/Checkout.jsx';
 import OrderComplete from './pages/OrderComplete.jsx';
@@ -86,10 +87,11 @@ export default function App() {
           <Route path="/reset-password" element={<ResetPassword />} />
           <Route path="/unsubscribe" element={<Unsubscribe />} />
           <Route path="/bag" element={<Bag />} />
-          <Route path="/checkout" element={<RequireAuth><Checkout /></RequireAuth>} />
-          <Route path="/order-complete/:id" element={<RequireAuth><OrderComplete /></RequireAuth>} />
+          <Route path="/checkout" element={<Checkout />} />
+          <Route path="/order-complete/:id" element={<OrderComplete />} />
           <Route path="/orders" element={<RequireAuth><Orders /></RequireAuth>} />
-          <Route path="/orders/:id" element={<RequireAuth><OrderTrack /></RequireAuth>} />
+          <Route path="/orders/:id" element={<OrderTrack />} />
+          <Route path="/ring-size" element={<RingSize />} />
           <Route path="/account" element={<RequireAuth><Account /></RequireAuth>} />
           <Route path="*" element={<NotFound />} />
         </Routes>

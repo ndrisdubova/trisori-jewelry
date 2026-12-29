@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react';
-import { NavLink, useParams } from 'react-router-dom';
+import { NavLink, useParams, useSearchParams } from 'react-router-dom';
 import ProductCard from '../components/ProductCard.jsx';
 import Reveal from '../components/Reveal.jsx';
 import NotFound from './NotFound.jsx';
 import { CATEGORIES, getCategory } from '../data/products.js';
-import { isOnSale, useProducts } from '../lib/catalog.js';
+import { isOnSale, metalOf, useProducts } from '../lib/catalog.js';
 import useTitle from '../lib/useTitle.js';
 import { useI18n } from '../i18n/index.jsx';
 
@@ -19,15 +19,22 @@ export default function Collections() {
   const { category } = useParams();
   const isSale = category === 'sale';
   const current = category && !isSale ? getCategory(category) : null;
+  const [params] = useSearchParams();
+  const metal = current && ['gold', 'silver'].includes(params.get('metal')) ? params.get('metal') : null;
+  const heading = isSale ? 'Sale' : current ? (metal ? current[metal] : current.name) : 'Collections';
   const [sort, setSort] = useState('featured');
-  useTitle(isSale ? 'Sale' : current ? current.name : 'Collections');
+  useTitle(heading);
 
   const all = useProducts();
   const anyOnSale = all.some(isOnSale);
   const products = useMemo(() => {
-    const list = isSale ? all.filter(isOnSale) : current ? all.filter((p) => p.category === current.id) : all;
+    const list = isSale
+      ? all.filter(isOnSale)
+      : current
+        ? all.filter((p) => p.category === current.id && (!metal || metalOf(p) === metal))
+        : all;
     return [...list].sort(SORTS[sort].fn);
-  }, [all, current, isSale, sort]);
+  }, [all, current, isSale, metal, sort]);
 
   if (category && !current && !isSale) return <NotFound />;
 
@@ -35,7 +42,7 @@ export default function Collections() {
     <section className="section section--page">
       <div className="container">
         <header className="page-head">
-          <h1 className="h1">{isSale ? t('Sale') : current ? t(current.name) : t('Collections')}</h1>
+          <h1 className="h1">{t(heading)}</h1>
           <p className="lead muted">
             {isSale
               ? anyOnSale

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Banknote, Check, ShoppingBag, Tag, X } from 'lucide-react';
 import EmptyState from '../components/EmptyState.jsx';
-import Engraving from '../components/Engraving.jsx';
+import LineDetails from '../components/LineDetails.jsx';
 import ItemThumb from '../components/ItemThumb.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useStore } from '../context/StoreContext.jsx';
@@ -10,6 +10,8 @@ import { MAX_PER_ORDER, maxQty, useProducts } from '../lib/catalog.js';
 import { computeDiscount, describeCoupon, findCoupon, forgetPromo, rememberedPromo } from '../lib/coupons.js';
 import { formatMoney, formatPrice } from '../lib/format.js';
 import { lineKey, validPersonalization } from '../lib/personalize.js';
+import { hasSizes } from '../lib/sizes.js';
+import { EMAIL_RE } from '../lib/format.js';
 import useTitle from '../lib/useTitle.js';
 import { useI18n } from '../i18n/index.jsx';
 import Price from '../components/Price.jsx';
@@ -35,8 +37,9 @@ export default function Checkout() {
   const buyQty = Math.max(1, Math.min(MAX_PER_ORDER, parseInt(params.get('qty'), 10) || 1));
   const buyText = params.get('text');
   const buyFont = params.get('font');
+  const buySize = params.get('size');
   const { user } = useAuth();
-  const { cartItems, savedAddress, placeOrder } = useStore();
+  const { cartItems, savedAddress, placeOrder, isGuest } = useStore();
   const navigate = useNavigate();
   const products = useProducts();
 
@@ -46,12 +49,14 @@ export default function Checkout() {
       if (!product) return [];
       const personalization = validPersonalization(product, buyText, buyFont);
       if (product.personalize && !personalization) return [];
+      const size = hasSizes(product) ? buySize : null;
+      if (hasSizes(product) && !product.sizes.includes(size)) return [];
       const qty = Math.min(buyQty, maxQty(product));
       if (qty <= 0) return [];
-      return [{ key: lineKey(product.id, personalization), product, qty, personalization }];
+      return [{ key: lineKey(product.id, personalization, size), product, qty, personalization, size }];
     }
     return cartItems;
-  }, [buy, buyQty, buyText, buyFont, cartItems, products]);
+  }, [buy, buyQty, buyText, buyFont, buySize, cartItems, products]);
   const [frozenItems, setFrozenItems] = useState(null);
   const items = frozenItems ?? liveItems;
 
@@ -69,6 +74,7 @@ export default function Checkout() {
     street: savedAddress?.street ?? '',
     city: savedAddress?.city ?? '',
     notes: '',
+    email: '',
   });
   const [errors, setErrors] = useState({});
   const [placing, setPlacing] = useState(false);
@@ -116,6 +122,7 @@ export default function Checkout() {
     if (form.phone.replace(/\D/g, '').length < 7) er.phone = t('Please enter a valid phone number.');
     if (!form.street.trim()) er.street = t('Please enter a street address.');
     if (!form.city.trim()) er.city = t('Please enter a city.');
+    if (isGuest && form.email.trim() && !EMAIL_RE.test(form.email.trim())) er.email = t('Please enter a valid email address.');
     setErrors(er);
     if (Object.keys(er).length) {
       document.querySelector(`[name="${Object.keys(er)[0]}"]`)?.focus();
@@ -142,6 +149,7 @@ export default function Checkout() {
           productId: i.product.id,
           qty: i.qty,
           personalization: i.personalization ?? null,
+          size: i.size ?? null,
         })),
         address: {
           fullName: form.fullName.trim(),
@@ -152,6 +160,7 @@ export default function Checkout() {
         },
         coupon,
         fromCart: !buy,
+        guestEmail: isGuest ? form.email.trim().toLowerCase() : '',
       });
     } catch (err) {
       setFrozenItems(null);
@@ -207,6 +216,14 @@ export default function Checkout() {
         <header className="page-head">
           <h1 className="h1">{t('Checkout.')}</h1>
           <p className="lead muted">{t('Free delivery. Pay in cash when your order arrives.')}</p>
+          {isGuest ? (
+            <p className="checkout__guest">
+              {t('No account needed.')}{' '}
+              <Link to={`/login?next=${encodeURIComponent(`/checkout${window.location.search}`)}`} className="link-inline">
+                {t('Have an account? Sign in')}
+              </Link>
+            </p>
+          ) : null}
         </header>
 
         <form className="checkout" onSubmit={submit} noValidate>
@@ -239,6 +256,18 @@ export default function Checkout() {
                 <Field label={t('City')} error={errors.city}>
                   <input name="city" autoComplete="address-level2" value={form.city} onChange={set('city')} />
                 </Field>
+                {isGuest ? (
+                  <Field label={t('Email')} error={errors.email} optional wide>
+                    <input
+                      name="email"
+                      type="email"
+                      autoComplete="email"
+                      value={form.email}
+                      onChange={set('email')}
+                      placeholder={t('We’ll email you when your order is on its way')}
+                    />
+                  </Field>
+                ) : null}
                 <Field label={t('Delivery notes')} optional>
                   <input
                     name="notes"
@@ -327,13 +356,13 @@ export default function Checkout() {
           <aside className="summary checkout__summary">
             <h2 className="summary__title">{t('Order summary')}</h2>
             <ul className="summary__items">
-              {items.map(({ key, product, qty, personalization }) => (
+              {items.map(({ key, product, qty, personalization, size }) => (
                 <li key={key}>
                   <ItemThumb productId={product.id} personalization={personalization} />
                   <span>
                     <strong>{product.name}</strong>
                     <span className="muted small">{t('Qty {n}', { n: qty })}</span>
-                    <Engraving value={personalization} />
+                    <LineDetails size={size} personalization={personalization} />
                   </span>
                   <Price product={product} qty={qty} badge={false} className="price--stack" />
                 </li>

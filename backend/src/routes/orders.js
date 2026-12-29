@@ -1,9 +1,10 @@
+import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { Router } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import { z } from 'zod';
 import { env } from '../config/env.js';
 import { isDuplicate, query, transaction } from '../config/db.js';
-import { requireAdmin, requireCustomer } from '../auth/admin.js';
+import { optionalCustomer, requireAdmin, requireCustomer } from '../auth/admin.js';
 import { sendMail } from '../mail/mailer.js';
 import { emailCustomerStatus } from '../mail/orderEmails.js';
 import { newOrderEmail } from '../mail/templates/newOrder.js';
@@ -36,6 +37,7 @@ const orderSchema = z.object({
         productId: text(100).min(1),
         qty: z.number().int().min(1).max(MAX_PER_ORDER),
         personalization: z.object({ text: text(30).min(1), font: text(30).min(1) }).nullish(),
+        size: text(10).nullish(),
       })
     )
     .min(1)
@@ -48,6 +50,29 @@ const orderSchema = z.object({
     notes: text(500).optional().default(''),
   }),
   couponCode: text(40).nullish(),
+  guest: z
+    .object({
+      email: z
+        .union([z.literal(''), z.email().max(254)])
+        .optional()
+        .default('')
+        .transform((e) => e.toLowerCase()),
+    })
+    .nullish(),
+});
+
+const keyMatches = (saved, given) => {
+  const a = Buffer.from(String(saved ?? ''));
+  const b = Buffer.from(String(given ?? ''));
+  return a.length === 32 && a.length === b.length && timingSafeEqual(a, b);
+};
+
+const lookupLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 60,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  message: { error: 'Too many tries. Please wait a few minutes and try again.' },
 });
 
 const placeLimiter = rateLimit({
@@ -86,7 +111,7 @@ async function emailOwner(order) {
       subject,
       html,
       text: plain,
-      replyTo: `${order.customer.name.replace(/["<>]/g, '')} <${order.customer.email}>`,
+      ...(order.customer.email ? { replyTo: `${order.customer.name.replace(/["<>]/g, '')} <${order.customer.email}>` } : {}),
     });
     console.log(`New order email sent for ${order.id}`);
   } catch (err) {
@@ -106,15 +131,18 @@ async function insertOrder(conn, order) {
   }
 }
 
-router.post('/orders', placeLimiter, requireCustomer, async (req, res) => {
+router.post('/orders', placeLimiter, optionalCustomer, async (req, res) => {
   const parsed = orderSchema.safeParse(req.body);
   if (!parsed.success) {
     return res.status(400).json({ error: 'Invalid order.', fields: z.flattenError(parsed.error).fieldErrors });
   }
   const { items, address, couponCode } = parsed.data;
-  const email = req.auth.email;
-  const user = await findUser(email);
-  if (!user) return res.status(401).json({ error: 'Please sign in again.' });
+  const guest = !req.auth;
+  if (guest && !parsed.data.guest) return res.status(401).json({ error: 'Please sign in, or order as a guest.' });
+  const user = guest ? null : await findUser(req.auth.email);
+  if (!guest && !user) return res.status(401).json({ error: 'Please sign in again.' });
+  const email = guest ? parsed.data.guest.email : req.auth.email;
+  const couponWho = guest ? email || `tel:${address.phone.replace(/[^\d+]/g, '')}` : email;
 
   let order;
   try {
@@ -132,8 +160,11 @@ router.post('/orders', placeLimiter, requireCustomer, async (req, res) => {
         if (p.personalize && i.personalization.text.length > (p.personalize.maxLength ?? 30)) {
           throw new Reply(400, { error: `The words for ${p.name} are too long.` });
         }
+        if (p.sizes?.length && !p.sizes.includes(i.size)) {
+          throw new Reply(400, { error: `Please choose a size for ${p.name}.`, reason: 'size', productId: p.id });
+        }
       }
-      const lines = items.map(({ productId, qty, personalization }) => {
+      const lines = items.map(({ productId, qty, personalization, size }) => {
         const p = products.get(productId);
         return {
           productId,
@@ -143,6 +174,7 @@ router.post('/orders', placeLimiter, requireCustomer, async (req, res) => {
           image: p.image,
           material: p.material,
           ...(p.personalize && personalization ? { personalization } : {}),
+          ...(p.sizes?.length ? { size } : {}),
         };
       });
       const subtotal = round(lines.reduce((sum, l) => sum + l.price * l.qty, 0));
@@ -150,7 +182,7 @@ router.post('/orders', placeLimiter, requireCustomer, async (req, res) => {
       let coupon = null;
       if (couponCode) {
         coupon = await findCouponByCode(couponCode, conn);
-        const problem = coupon ? couponProblem(coupon, email, subtotal) : { reason: 'invalid' };
+        const problem = coupon ? couponProblem(coupon, couponWho, subtotal, { guest }) : { reason: 'invalid' };
         if (problem) throw new Reply(422, { error: 'This promo code can’t be used.', ...problem });
       }
       const discount = computeDiscount(coupon, subtotal);
@@ -168,7 +200,9 @@ router.post('/orders', placeLimiter, requireCustomer, async (req, res) => {
       const placed = await insertOrder(conn, {
         id: newId(),
         email,
-        customerName: user.name,
+        customerName: guest ? address.fullName : user.name,
+        guest,
+        accessKey: randomBytes(16).toString('hex'),
         createdAt: Date.now(),
         status: 'placed',
         history: [],
@@ -186,12 +220,12 @@ router.post('/orders', placeLimiter, requireCustomer, async (req, res) => {
       if (coupon && discount > 0) {
         await conn.query('INSERT INTO coupon_uses (coupon_id, email, order_id, used_at) VALUES (?, ?, ?, ?)', [
           coupon.id,
-          email,
+          couponWho,
           placed.id,
           placed.createdAt,
         ]);
       }
-      await conn.query('UPDATE users SET address = ? WHERE id = ?', [JSON.stringify(address), user.id]);
+      if (user) await conn.query('UPDATE users SET address = ? WHERE id = ?', [JSON.stringify(address), user.id]);
       return placed;
     });
   } catch (err) {
@@ -199,13 +233,13 @@ router.post('/orders', placeLimiter, requireCustomer, async (req, res) => {
     throw err;
   }
 
-  res.status(201).json({ order: orderPublic(order) });
+  res.status(201).json({ order: orderPublic(order), ...(guest ? { accessKey: order.accessKey } : {}) });
   emailOwner(orderPublic(order, { withCustomer: true }));
   emailCustomerStatus(order);
 });
 
 router.get('/orders/mine', requireCustomer, async (req, res) => {
-  const rows = await query('SELECT * FROM orders WHERE email = ? ORDER BY created_at DESC', [req.auth.email]);
+  const rows = await query('SELECT * FROM orders WHERE email = ? AND guest = 0 ORDER BY created_at DESC', [req.auth.email]);
   res.json({ orders: rows.map((r) => orderPublic(orderFromRow(r))) });
 });
 
@@ -214,12 +248,23 @@ async function lockedOrder(conn, where, params) {
   return rows[0] ? orderFromRow(rows[0]) : null;
 }
 
-router.post('/orders/:id/cancel', requireCustomer, async (req, res) => {
+router.get('/orders/:id', lookupLimiter, async (req, res) => {
+  const rows = await query('SELECT * FROM orders WHERE id = ?', [req.params.id]);
+  const order = rows[0] ? orderFromRow(rows[0]) : null;
+  if (!order || !keyMatches(order.accessKey, req.query.key)) return res.status(404).json({ error: 'Order not found.' });
+  res.json({ order: orderPublic(order) });
+});
+
+router.post('/orders/:id/cancel', lookupLimiter, optionalCustomer, async (req, res) => {
+  const key = req.query.key ?? req.body?.key;
+  if (!req.auth && !key) return res.status(401).json({ error: 'Please sign in again.' });
   let changed = false;
   let order;
   try {
     order = await transaction(async (conn) => {
-      const current = await lockedOrder(conn, 'id = ? AND email = ?', [req.params.id, req.auth.email]);
+      const found = await lockedOrder(conn, 'id = ?', [req.params.id]);
+      const allowed = found && (key ? keyMatches(found.accessKey, key) : !found.guest && found.email === req.auth.email);
+      const current = allowed ? found : null;
       if (!current) throw new Reply(404, { error: 'Order not found.' });
       if (isCancelled(current)) return current;
       if (!['placed', 'confirmed'].includes(current.status)) {

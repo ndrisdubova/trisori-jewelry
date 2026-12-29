@@ -24,9 +24,9 @@ export function newOrderEmail(order) {
 
   const itemRows = items
     .map((i) => {
-      const engraving = i.personalization
+      const engraving = (i.size ? `<div style="margin-top:3px;color:${MUTED};font-size:13px">Madhësia: ${esc(String(i.size).replace('.', ','))}</div>` : '') + (i.personalization
         ? `<div style="margin-top:3px;color:${MUTED};font-size:13px">Gdhendja: “${esc(i.personalization.text)}” · Shkronjat: ${esc(FONTS[i.personalization.font] ?? i.personalization.font)}</div>`
-        : '';
+        : '');
       return `
       <tr>
         <td style="padding:12px 0;border-bottom:1px solid ${LINE};vertical-align:top">
@@ -82,7 +82,8 @@ export function newOrderEmail(order) {
           <div style="font-size:13px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:${GOLD}">Klienti</div>
           <table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:6px">
             ${detail('Emri', esc(customer.name))}
-            ${detail('Email', `<a href="mailto:${esc(customer.email)}" style="color:${INK}">${esc(customer.email)}</a>`)}
+            ${customer.email ? detail('Email', `<a href="mailto:${esc(customer.email)}" style="color:${INK}">${esc(customer.email)}</a>`) : ''}
+            ${detail('Llogaria', customer.guest ? 'Pa llogari' : 'Me llogari')}
           </table>
         </td></tr>
 
@@ -106,6 +107,7 @@ export function newOrderEmail(order) {
     ...items.map(
       (i) =>
         `- ${i.name} × ${i.qty}: ${fmt(i.price * i.qty)}` +
+        (i.size ? `\n  Madhësia: ${String(i.size).replace('.', ',')}` : '') +
         (i.personalization
           ? `\n  Gdhendja: "${i.personalization.text}" · Shkronjat: ${FONTS[i.personalization.font] ?? i.personalization.font}`
           : '')
@@ -126,7 +128,8 @@ export function newOrderEmail(order) {
     '',
     'KLIENTI',
     `Emri: ${customer.name}`,
-    `Email: ${customer.email}`,
+    ...(customer.email ? [`Email: ${customer.email}`] : []),
+    `Llogaria: ${customer.guest ? 'Pa llogari' : 'Me llogari'}`,
     '',
     `Hap porositë në panel: ${env.adminOrdersUrl}`,
   ].join('\n');

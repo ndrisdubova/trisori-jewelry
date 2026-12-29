@@ -61,6 +61,12 @@ export function requireSignedIn(req, res, next) {
   next();
 }
 
+export function optionalCustomer(req, res, next) {
+  const claims = readToken(bearer(req));
+  req.auth = claims?.role === 'customer' ? claims : null;
+  next();
+}
+
 export function requireCustomer(req, res, next) {
   const claims = readToken(bearer(req));
   if (claims?.role !== 'customer') return res.status(401).json({ error: 'Please sign in again.' });

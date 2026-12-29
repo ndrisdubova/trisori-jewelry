@@ -163,3 +163,5 @@ export const isOnSale = (product) => Number.isFinite(product?.regularPrice) && p
 
 export const percentOff = (product) =>
   isOnSale(product) ? Math.round((1 - product.price / product.regularPrice) * 100) : 0;
+
+export const metalOf = (p) => p?.metal ?? (/argjend|silver/i.test(`${p?.material_sq ?? ''} ${p?.material ?? ''}`) ? 'silver' : 'gold');

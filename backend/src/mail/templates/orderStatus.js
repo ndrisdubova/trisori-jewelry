@@ -55,9 +55,11 @@ function progress(status) {
 function itemsBlock(order) {
   const rows = order.items
     .map((i) => {
-      const engraving = i.personalization
-        ? `<div style="margin-top:3px;color:${COLORS.muted};font-size:13px">Gdhendja: “${esc(i.personalization.text)}” · Shkronjat: ${esc(FONTS[i.personalization.font] ?? i.personalization.font)}</div>`
-        : '';
+      const engraving =
+        (i.size ? `<div style="margin-top:3px;color:${COLORS.muted};font-size:13px">Madhësia: ${esc(String(i.size).replace('.', ','))}</div>` : '') +
+        (i.personalization
+          ? `<div style="margin-top:3px;color:${COLORS.muted};font-size:13px">Gdhendja: “${esc(i.personalization.text)}” · Shkronjat: ${esc(FONTS[i.personalization.font] ?? i.personalization.font)}</div>`
+          : '');
       return `<tr>
         <td style="padding:10px 0;border-bottom:1px solid ${COLORS.line};vertical-align:top">
           <div style="font-weight:600;color:${COLORS.ink}">${esc(i.name)}</div>${engraving}
@@ -92,11 +94,11 @@ function addressBlock(address) {
     </table>`;
 }
 
-export function orderStatusEmail(order, { name }) {
+export function orderStatusEmail(order, { name, link: orderLink }) {
   const words = WORDS[order.status] ?? WORDS.placed;
   const lead = typeof words.lead === 'function' ? words.lead(money(order.total)) : words.lead;
   const subject = statusSubject(order);
-  const link = `${env.siteUrl}/orders/${encodeURIComponent(order.id)}`;
+  const link = orderLink ?? `${env.siteUrl}/orders/${encodeURIComponent(order.id)}`;
 
   const html = page({
     subject,
@@ -130,6 +132,7 @@ export function orderStatusEmail(order, { name }) {
     ...order.items.map(
       (i) =>
         `- ${i.name} × ${i.qty}: ${money(i.price * i.qty)}` +
+        (i.size ? `\n  Madhësia: ${String(i.size).replace('.', ',')}` : '') +
         (i.personalization
           ? `\n  Gdhendja: "${i.personalization.text}" · Shkronjat: ${FONTS[i.personalization.font] ?? i.personalization.font}`
           : '')

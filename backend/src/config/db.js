@@ -55,6 +55,8 @@ const NEW_COLUMNS = [
   ['newsletter_campaigns', 'audience', "VARCHAR(20) NOT NULL DEFAULT 'subscribers' AFTER button_url"],
   ['newsletter_campaigns', 'recipients', 'MEDIUMTEXT NULL AFTER audience'],
   ['newsletter_deliveries', 'token', 'CHAR(32) NULL, ADD KEY newsletter_deliveries_token (token)'],
+  ['orders', 'guest', 'TINYINT(1) NOT NULL DEFAULT 0 AFTER address'],
+  ['orders', 'access_key', 'CHAR(32) NULL AFTER guest'],
 ];
 
 async function addNewColumns(conn) {

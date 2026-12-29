@@ -9,10 +9,14 @@ A fully responsive online store for Trisori Jewelry (gold and silver jewelry), b
 - Personalized pieces: name necklaces and bracelets and engraved bars. Customers type their words, pick one of six
   fonts (each font button shows their own words); the words and font follow the piece through the bag,
   checkout, order tracking and order history
+- Ring sizes: rings the admin gives sizes to (European sizes 44–70) ask for a size before going in the bag; the size
+  follows the piece through bag, checkout, tracking, the admin and the emails. `/ring-size` explains how to measure at
+  home (string or a ring that fits), with a calculator and a size chart; it also opens as a pop-up on ring pages
 - Orders: animated order confirmation, live tracking timeline, order history, track by order number, cancel before preparation
 
-Visitors can browse and fill a bag without an account; checkout, orders and the account page ask them to sign in
-(and a guest's bag carries over when they do).
+Visitors can browse, fill a bag and **order without an account** (name, phone, address, optional email). A guest
+order gets a private tracking link (`/orders/TR123456?key=…`, also in its emails) to follow or cancel it. Order
+history and the account page need signing in (a guest's bag carries over when they do).
 
 ## Run it
 

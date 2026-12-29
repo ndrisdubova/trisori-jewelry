@@ -75,7 +75,13 @@ export default function OrderComplete() {
       </div>
 
       <div className="complete__text">
-        <h1 className="h1">{user?.name ? t('Thank you, {name}.', { name: firstName(user.name) }) : t('Thank you.')}</h1>
+        <h1 className="h1">
+          {user?.name
+            ? t('Thank you, {name}.', { name: firstName(user.name) })
+            : order.address?.fullName
+              ? t('Thank you, {name}.', { name: firstName(order.address.fullName) })
+              : t('Thank you.')}
+        </h1>
         <p className="lead muted">{t('Your order has been placed.')}</p>
       </div>
 
@@ -117,8 +123,18 @@ export default function OrderComplete() {
         </p>
       </div>
 
+      {order.guest ? (
+        <p className="complete__guest small muted">
+          {order.accessKey
+            ? t('You can follow your order on this device with “Track Order”. We’ll call you on {phone} before delivery.', {
+                phone: order.address.phone,
+              })
+            : t('We’ll call you on {phone} before delivery.', { phone: order.address.phone })}
+        </p>
+      ) : null}
+
       <div className="complete__actions">
-        <Link to={`/orders/${order.id}`} className="btn btn--dark btn--tall">
+        <Link to={`/orders/${order.id}${order.accessKey ? `?key=${order.accessKey}` : ''}`} className="btn btn--dark btn--tall">
           <Navigation size={17} /> {t('Track Order')}
         </Link>
         <Link to="/collections" className="btn btn--outline btn--tall">

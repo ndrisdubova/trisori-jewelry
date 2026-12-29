@@ -41,6 +41,9 @@ export default function Footer() {
               <li>
                 <Link to="/contact">{t('Contact')}</Link>
               </li>
+              <li>
+                <Link to="/ring-size">{t('Ring size guide')}</Link>
+              </li>
             </ul>
           </div>
 

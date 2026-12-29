@@ -45,7 +45,9 @@ export function validPersonalization(product, text, fontId) {
   return { text: clean, font: fontId };
 }
 
-export const lineKey = (productId, personalization) =>
-  personalization ? `${productId}|${personalization.font}|${personalization.text}` : productId;
+export const lineKey = (productId, personalization, size) => {
+  const base = personalization ? `${productId}|${personalization.font}|${personalization.text}` : productId;
+  return size ? `${base}#${size}` : base;
+};
 
-export const itemKey = (item) => item.key ?? lineKey(item.productId, item.personalization);
+export const itemKey = (item) => item.key ?? lineKey(item.productId, item.personalization, item.size);

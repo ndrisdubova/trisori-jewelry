@@ -1,5 +1,8 @@
-import { useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext.jsx';
+import { ONLINE } from '../lib/db.js';
+import { api } from '../lib/api.js';
 import { ChevronLeft, MapPin, Phone, User, XCircle, FileText } from 'lucide-react';
 import { ConfirmModal } from '../components/Modal.jsx';
 import StatusBadge from '../components/StatusBadge.jsx';
@@ -10,7 +13,7 @@ import { ORDER_STEPS, canCancel, getOrderStatus, stepTime } from '../lib/orders.
 import { formatDateTime, formatMoney, formatPrice, formatTime } from '../lib/format.js';
 import useNow from '../lib/useNow.js';
 import useTitle from '../lib/useTitle.js';
-import Engraving from '../components/Engraving.jsx';
+import LineDetails from '../components/LineDetails.jsx';
 import { useProducts } from '../lib/catalog.js';
 import ItemThumb from '../components/ItemThumb.jsx';
 import { useI18n } from '../i18n/index.jsx';
@@ -23,9 +26,32 @@ export default function OrderTrack() {
   const { showToast } = useToast();
   const now = useNow(3000);
   const [confirming, setConfirming] = useState(false);
-  const order = getOrder(id);
+  const [params] = useSearchParams();
+  const { user } = useAuth();
+  const local = getOrder(id);
+  const key = params.get('key') || local?.accessKey || null;
+  const [remote, setRemote] = useState(null);
+  const [looking, setLooking] = useState(Boolean(key && ONLINE));
   const products = useProducts();
-  if (!order) return <NotFound />;
+
+  useEffect(() => {
+    if (!key || !ONLINE) return undefined;
+    let alive = true;
+    api(`/orders/${encodeURIComponent(id)}?key=${encodeURIComponent(key)}`)
+      .then(({ order: found }) => alive && setRemote({ ...found, accessKey: key }))
+      .catch(() => {})
+      .finally(() => alive && setLooking(false));
+    return () => {
+      alive = false;
+    };
+  }, [id, key]);
+
+  const order = remote ?? local;
+  if (!order) {
+    if (looking) return <section className="section section--page" aria-busy="true" />;
+    if (!user && !key) return <Navigate to={`/login?next=${encodeURIComponent(`/orders/${id}`)}`} replace />;
+    return <NotFound />;
+  }
 
   const status = getOrderStatus(order, now);
   const cancelled = status.key === 'cancelled';
@@ -35,9 +61,15 @@ export default function OrderTrack() {
     <section className="section section--page">
       <div className="container">
         <nav className="breadcrumb" aria-label={t('Breadcrumb')}>
-          <Link to="/orders">
-            <ChevronLeft size={16} /> {t('Orders')}
-          </Link>
+          {user ? (
+            <Link to="/orders">
+              <ChevronLeft size={16} /> {t('Orders')}
+            </Link>
+          ) : (
+            <Link to="/">
+              <ChevronLeft size={16} /> {t('Home')}
+            </Link>
+          )}
         </nav>
 
         <div className="track">
@@ -120,7 +152,7 @@ export default function OrderTrack() {
                         {products.find((p) => p.id === item.productId)?.material ?? item.material} ·{' '}
                         {t('Qty {n}', { n: item.qty })}
                       </span>
-                      <Engraving value={item.personalization} />
+                      <LineDetails size={item.size} personalization={item.personalization} />
                     </span>
                     <span>{formatPrice(item.price * item.qty)}</span>
                   </li>
@@ -195,7 +227,8 @@ export default function OrderTrack() {
         onClose={() => setConfirming(false)}
         onConfirm={async () => {
           try {
-            await cancelOrder(order.id);
+            const cancelled = await cancelOrder(order.id, key ?? undefined);
+            if (cancelled && remote) setRemote(cancelled);
             showToast(t('Your order has been cancelled'));
           } catch (err) {
             showToast(t(err.status ? err.message : 'We couldn’t reach our server. Please check your connection and try again.'));

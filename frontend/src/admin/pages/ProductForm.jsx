@@ -2,12 +2,13 @@ import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ChevronLeft } from 'lucide-react';
 import { CATEGORIES } from '../../data/products.js';
-import { isOnSale, percentOff, saveProduct, useRawProduct } from '../../lib/catalog.js';
+import { isOnSale, metalOf, percentOff, saveProduct, useRawProduct } from '../../lib/catalog.js';
 import { money } from '../format.js';
 import MediaEditor from '../MediaEditor.jsx';
 import SEED_SQ from '../../i18n/products.sq.js';
 import { useToast } from '../../context/ToastContext.jsx';
 import { Field, PageHead, Toggle } from '../ui.jsx';
+import { COMMON_RING_SIZES, RING_SIZES, parseSize, sizeLabel } from '../../lib/sizes.js';
 
 const EMPTY = {
   name: '',
@@ -23,7 +24,10 @@ const EMPTY = {
   video: '',
   description: '',
   personalize: null,
+  sizes: COMMON_RING_SIZES,
 };
+
+const bySize = (a, b) => Number(a) - Number(b);
 function discounted(price, pct) {
   const raw = price * (1 - pct / 100);
   return Number.isInteger(price) ? Math.round(raw) : Math.round(raw * 100) / 100;
@@ -74,6 +78,8 @@ export default function ProductForm() {
           ...EMPTY,
           ...existing,
           tag: existing.tag ?? '',
+          metal: metalOf(existing),
+          sizes: existing.sizes ?? [],
           price: existing.regularPrice ?? existing.price,
           finalPrice: isOnSale(existing) ? existing.price : '',
           discountPct: isOnSale(existing) ? percentOff(existing) : '',
@@ -89,6 +95,18 @@ export default function ProductForm() {
   );
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
+  const [typedSize, setTypedSize] = useState('');
+  const [typedError, setTypedError] = useState('');
+  const addTypedSize = () => {
+    const size = parseSize(typedSize);
+    if (!size) {
+      setTypedError('Type a number, like 52 or 52.5.');
+      return;
+    }
+    setForm((f) => ({ ...f, sizes: [...new Set([...f.sizes, size])].sort(bySize) }));
+    setTypedSize('');
+    setTypedError('');
+  };
 
   if (id && !existing) {
     return (
@@ -167,6 +185,7 @@ export default function ProductForm() {
       material: form.material.trim(),
       material_sq: form.material.trim(),
       metal: form.metal,
+      sizes: form.category === 'rings' && form.sizes.length ? [...form.sizes].sort(bySize) : undefined,
       tag: form.tag || undefined,
       image: form.photos[0],
       gallery: form.photos.length > 1 ? form.photos.slice(1) : undefined,
@@ -284,6 +303,92 @@ export default function ProductForm() {
               <textarea name="description" rows={4} value={form.description} onChange={set('description')} />
             </Field>
           </div>
+
+          {form.category === 'rings' ? (
+            <div className="a-section">
+              <div className="a-section__head">
+                <div>
+                  <h2 className="a-card__title">Ring sizes</h2>
+                  <p className="a-muted a-small">
+                    {form.sizes.length
+                      ? `Customers choose one of these ${form.sizes.length} sizes (European, the finger’s size in mm).`
+                      : 'No sizes: customers don’t choose a size, e.g. for an adjustable ring.'}
+                  </p>
+                </div>
+              </div>
+              <div className="a-sizes" role="group" aria-label="Ring sizes">
+                {RING_SIZES.map((s) => {
+                  const on = form.sizes.includes(s);
+                  return (
+                    <button
+                      key={s}
+                      type="button"
+                      aria-pressed={on}
+                      className={`a-sizes__opt ${on ? 'is-on' : ''}`}
+                      onClick={() =>
+                        setForm((f) => ({ ...f, sizes: on ? f.sizes.filter((x) => x !== s) : [...f.sizes, s].sort(bySize) }))
+                      }
+                    >
+                      {s}
+                    </button>
+                  );
+                })}
+              </div>
+              {form.sizes.some((s) => !RING_SIZES.includes(s)) ? (
+                <div className="a-sizes__typed">
+                  <span className="a-muted a-small">Your own sizes:</span>
+                  {form.sizes
+                    .filter((s) => !RING_SIZES.includes(s))
+                    .map((s) => (
+                      <span key={s} className="a-chip">
+                        {sizeLabel(s)}
+                        <button
+                          type="button"
+                          aria-label={`Remove size ${s}`}
+                          onClick={() => setForm((f) => ({ ...f, sizes: f.sizes.filter((x) => x !== s) }))}
+                        >
+                          ×
+                        </button>
+                      </span>
+                    ))}
+                </div>
+              ) : null}
+              <div className="a-sizes__add">
+                <Field label="Add a size" error={typedError} hint="Any size, also half sizes like 52.5.">
+                  <input
+                    value={typedSize}
+                    inputMode="decimal"
+                    maxLength={4}
+                    placeholder="e.g. 52.5"
+                    onChange={(e) => {
+                      setTypedSize(e.target.value);
+                      setTypedError('');
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        addTypedSize();
+                      }
+                    }}
+                  />
+                </Field>
+                <button type="button" className="a-btn" onClick={addTypedSize}>
+                  Add size
+                </button>
+              </div>
+              <div className="a-sizes__quick">
+                <button type="button" className="a-btn a-btn--small" onClick={() => setForm((f) => ({ ...f, sizes: COMMON_RING_SIZES }))}>
+                  Common (48–60)
+                </button>
+                <button type="button" className="a-btn a-btn--small" onClick={() => setForm((f) => ({ ...f, sizes: RING_SIZES }))}>
+                  All
+                </button>
+                <button type="button" className="a-btn a-btn--small" onClick={() => setForm((f) => ({ ...f, sizes: [] }))}>
+                  None
+                </button>
+              </div>
+            </div>
+          ) : null}
 
           <div className="a-section">
             <div className="a-section__head">

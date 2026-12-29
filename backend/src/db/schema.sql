@@ -72,6 +72,8 @@ CREATE TABLE IF NOT EXISTS orders (
   total DECIMAL(12,2) NOT NULL,
   payment VARCHAR(20) NOT NULL DEFAULT 'cash',
   address TEXT NULL,
+  guest TINYINT(1) NOT NULL DEFAULT 0,
+  access_key CHAR(32) NULL,
   created_at BIGINT NOT NULL,
   PRIMARY KEY (id),
   KEY orders_email (email),

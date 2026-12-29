@@ -73,7 +73,22 @@ export default {
 
   Rings: 'Unaza',
   'Bands, twists and sculpted rings.': 'Unaza të thjeshta, të përdredhura dhe skulpturore.',
-  Necklaces: 'Gjerdanë',
+  Necklaces: 'Qafore',
+  'All rings': 'Të gjitha unazat',
+  'Gold rings': 'Unazat e arit',
+  'Silver rings': 'Unazat e argjendit',
+  'All necklaces': 'Të gjitha qaforet',
+  'Gold necklaces': 'Qaforet e arit',
+  'Silver necklaces': 'Qaforet e argjendit',
+  'All earrings': 'Të gjithë vathët',
+  'Gold earrings': 'Vathët e arit',
+  'Silver earrings': 'Vathët e argjendit',
+  'All bracelets': 'Të gjithë byzylykët',
+  'Gold bracelets': 'Byzylykët e arit',
+  'Silver bracelets': 'Byzylykët e argjendit',
+  'All personalized pieces': 'Të gjitha stolitë me emër',
+  'Gold personalized pieces': 'Stolitë me emër prej ari',
+  'Silver personalized pieces': 'Stolitë me emër prej argjendi',
   'Chains and pendants to layer or wear alone.': 'Zinxhirë dhe varëse për t’i kombinuar ose për t’i mbajtur të vetme.',
   Earrings: 'Vathë',
   'From everyday hoops to sculpted drops.': 'Nga rrathët e përditshëm deri te vathët skulpturorë.',
@@ -88,7 +103,7 @@ export default {
   'Fine jewelry, beautifully simple. Pieces made to be worn every day and treasured for a lifetime.':
     'Bizhuteri të çmuara, thjesht të bukura. Stoli për t’u mbajtur çdo ditë dhe për t’u ruajtur gjithë jetën.',
   'Explore collections': 'Zbuloni koleksionet',
-  'Shop necklaces': 'Blini gjerdanë',
+  'Shop necklaces': 'Blini qafore',
   'Fine jewelry designed to feel effortless, crafted to be passed on.':
     'Bizhuteri të çmuara që mbahen pa mundim, të punuara për t’u trashëguar.',
   'Find your piece.': 'Gjeni stolinë tuaj.',
@@ -129,7 +144,7 @@ export default {
   '{n} pieces': '{n} stoli',
 
   'Rings, necklaces, earrings and bracelets, made to be treasured.':
-    'Unaza, gjerdanë, vathë dhe byzylykë, për t’u çmuar.',
+    'Unaza, qafore, vathë dhe byzylykë, për t’u çmuar.',
   Categories: 'Kategoritë',
   All: 'Të gjitha',
   'Sort by': 'Rendit sipas',
@@ -481,4 +496,57 @@ export default {
   'We’re making a few improvements to the website. Please check back shortly.':
     'Po bëjmë disa përmirësime në faqe. Ju lutemi rikthehuni pas pak.',
   'Need us now?': 'Ju duhemi tani?',
+  Size: 'Madhësia',
+  'Size {size}': 'Madhësia {size}',
+  'How to measure your size?': 'Si ta masni madhësinë?',
+  'Please choose your size.': 'Ju lutemi zgjidhni madhësinë tuaj.',
+  '{piece}, size {size}, added to your bag': '{piece}, madhësia {size}, u shtua në shportë',
+  'Choose your size': 'Zgjidhni madhësinë',
+  'Please choose a size for every ring.': 'Ju lutemi zgjidhni madhësinë për çdo unazë.',
+  'Ring size guide': 'Si ta masni madhësinë e unazës',
+  'How to find your ring size.': 'Si ta gjeni madhësinë e unazës.',
+  'At home, with a string or a ring you already have. It takes two minutes.':
+    'Në shtëpi, me një fije peri ose me një unazë që e keni. Ju duhen vetëm dy minuta.',
+  'See the rings': 'Shikoni unazat',
+  'With a string or strip of paper': 'Me një fije peri ose shirit letre',
+  'With a ring that fits you': 'Me një unazë që ju rri mirë',
+  'Wrap a piece of string or a thin strip of paper around the finger, where you will wear the ring.':
+    'Mbështillni një fije peri ose një shirit të hollë letre rreth gishtit, aty ku do ta mbani unazën.',
+  'Mark with a pen the spot where the end meets the string.': 'Shënoni me stilolaps vendin ku fundi takon fijen.',
+  'Lay it flat on a ruler and measure from the start to the mark, in millimetres.':
+    'Shtrijeni mbi një vizore dhe matni nga fillimi deri te shenja, në milimetra.',
+  'That number is your size: 54 mm is size 54.': 'Ky numër është madhësia juaj: 54 mm është madhësia 54.',
+  'Take a ring that fits the same finger well.': 'Merrni një unazë që ju rri mirë në të njëjtin gisht.',
+  'Lay it on a ruler and measure the inside, from one inner edge to the other, in millimetres.':
+    'Vendoseni mbi një vizore dhe matni pjesën e brendshme, nga njëra buzë e brendshme te tjetra, në milimetra.',
+  'Type it in the calculator below, or find it in the chart.': 'Shkruajeni në llogaritësin më poshtë ose gjeni atë në tabelë.',
+  'Size calculator': 'Llogaritësi i madhësisë',
+  'What did you measure?': 'Çfarë matët?',
+  'Around the finger (string)': 'Rreth gishtit (me fije)',
+  'Inside of a ring': 'Brendësinë e një unaze',
+  'Length in mm': 'Gjatësia në mm',
+  'Inside width in mm': 'Gjerësia e brendshme në mm',
+  'Type what you measured to see your size.': 'Shkruani sa matët për të parë madhësinë tuaj.',
+  'Your size: {size}': 'Madhësia juaj: {size}',
+  'That doesn’t look right. Check the measurement in millimetres.':
+    'Kjo nuk duket e saktë. Kontrolloni matjen në milimetra.',
+  'Good to know': 'Mirë ta dini',
+  'Measure at the end of the day, when fingers are a little larger. Not when your hands are cold.':
+    'Matni në fund të ditës, kur gishtat janë pak më të mëdhenj. Jo kur ju janë ftohur duart.',
+  'The string should be snug but still slide over the knuckle.':
+    'Fija duhet të rrijë ngjitur, por të kalojë ende mbi nyjën e gishtit.',
+  'Between two sizes? Choose the larger one.': 'Jeni mes dy madhësive? Zgjidhni më të madhen.',
+  'For a wide ring (over 6 mm), choose one size larger.': 'Për një unazë të gjerë (mbi 6 mm), zgjidhni një madhësi më të madhe.',
+  'Not sure? Visit our shops in Gjilan and we will measure your finger for free.':
+    'Nuk jeni të sigurt? Ejani në dyqanet tona në Gjilan dhe jua masim gishtin falas.',
+  'Size chart': 'Tabela e madhësive',
+  'Around the finger': 'Rreth gishtit',
+  'Inside of the ring': 'Brendësia e unazës',
+  'US size': 'Madhësia US',
+  'No account needed.': 'Nuk ju duhet llogari.',
+  'Have an account? Sign in': 'Keni llogari? Hyni',
+  'We’ll email you when your order is on its way': 'Ju shkruajmë kur porosia të jetë në rrugë',
+  'You can follow your order on this device with “Track Order”. We’ll call you on {phone} before delivery.':
+    'Porosinë mund ta ndiqni në këtë pajisje me “Ndiq porosinë”. Do t’ju telefonojmë në {phone} para dorëzimit.',
+  'We’ll call you on {phone} before delivery.': 'Do t’ju telefonojmë në {phone} para dorëzimit.',
 };

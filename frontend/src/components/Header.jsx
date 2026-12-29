@@ -38,8 +38,9 @@ function buildMenus(PRODUCTS, t) {
         to: `/collections/${c.id}`,
         title: t('Explore {name}', { name: t(c.name) }),
         primary: [
-          { label: t('All {name}', { name: t(c.name) }), to: `/collections/${c.id}` },
-          ...PRODUCTS.filter((p) => p.category === c.id).map(pieceLink),
+          { label: t(c.all), to: `/collections/${c.id}` },
+          { label: t(c.gold), to: `/collections/${c.id}?metal=gold` },
+          { label: t(c.silver), to: `/collections/${c.id}?metal=silver` },
         ],
         secondaryTitle: t('More Collections'),
         secondary: CATEGORIES.filter((o) => o.id !== c.id).map((o) => ({
@@ -48,6 +49,7 @@ function buildMenus(PRODUCTS, t) {
         })),
         tertiaryTitle: 'Trisori',
         tertiary: [
+          ...(c.id === 'rings' ? [{ label: t('Ring size guide'), to: '/ring-size' }] : []),
           { label: t('Contact us'), to: '/contact' },
           { label: t('Our story'), to: '/about' },
         ],

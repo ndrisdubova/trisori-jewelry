@@ -27,6 +27,10 @@ export const productSchema = z.object({
   name_sq: text(200).nullish(),
   material_sq: text(200).nullish(),
   description_sq: text(5000).nullish(),
+  sizes: z
+    .array(z.string().trim().regex(/^\d{1,2}(\.5)?$/))
+    .max(60)
+    .nullish(),
   personalize: z
     .object({
       style: z.enum(['nameplate', 'bar']),

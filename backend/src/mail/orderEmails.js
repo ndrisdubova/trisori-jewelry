@@ -3,8 +3,10 @@ import { sendMail } from './mailer.js';
 import { orderStatusEmail } from './templates/orderStatus.js';
 
 export async function emailCustomerStatus(order) {
+  if (!order.email) return 'no_email';
   try {
-    const { subject, html, text } = orderStatusEmail(order, { name: order.customerName || order.address?.fullName || '' });
+    const link = `${env.siteUrl}/orders/${encodeURIComponent(order.id)}${order.guest && order.accessKey ? `?key=${order.accessKey}` : ''}`;
+    const { subject, html, text } = orderStatusEmail(order, { name: order.customerName || order.address?.fullName || '', link });
     await sendMail({
       to: order.email,
       subject,

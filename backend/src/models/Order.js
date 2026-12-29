@@ -20,12 +20,16 @@ export function orderFromRow(r) {
     total: r.total,
     payment: r.payment,
     address: fromJson(r.address),
+    guest: Boolean(r.guest),
+    accessKey: r.access_key ?? null,
   };
 }
 
 export function orderPublic(order, { withCustomer = false } = {}) {
-  const { email, customerName, ...rest } = order;
-  return withCustomer ? { ...rest, customer: { email, name: customerName || email } } : rest;
+  const { email, customerName, accessKey, guest, ...rest } = order;
+  return withCustomer
+    ? { ...rest, guest, customer: { email, name: customerName || order.address?.fullName || email, guest } }
+    : { ...rest, guest };
 }
 
 export function withStatus(order, key, at = Date.now()) {
@@ -38,7 +42,7 @@ export function withStatus(order, key, at = Date.now()) {
 }
 
 export const ORDER_COLUMNS =
-  '(id, email, customer_name, status, history, cancelled_at, items, subtotal, discount, coupon, delivery, total, payment, address, created_at)';
+  '(id, email, customer_name, status, history, cancelled_at, items, subtotal, discount, coupon, delivery, total, payment, address, guest, access_key, created_at)';
 
 export const orderRow = (o) => [
   o.id,
@@ -55,6 +59,8 @@ export const orderRow = (o) => [
   o.total,
   o.payment ?? 'cash',
   toJson(o.address ?? null),
+  o.guest ? 1 : 0,
+  o.accessKey ?? null,
   o.createdAt,
 ];
 

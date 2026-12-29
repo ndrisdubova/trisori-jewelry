@@ -57,7 +57,7 @@ When you change the admin password on the website, make a new `ADMIN_PASSWORD_HA
 | ----- | ---- | ------ |
 | `products` | the shop's pieces (main fields as columns, the rest in `details` as JSON) | `GET /api/products`; admin: `POST /api/admin/products`, `PUT`/`DELETE /api/admin/products/:id`, `POST /api/admin/products/init`, `POST /api/admin/products/reset` |
 | `media`, `media_chunks` | uploaded photos and videos, in 1 MB pieces | admin: `POST /api/admin/media`; `GET /api/media/:id` |
-| `orders` | orders (prices and stock checked here, in one transaction) | customer: `POST /api/orders`, `GET /api/orders/mine`, `POST /api/orders/:id/cancel`; admin: `GET /api/admin/orders`, `PATCH /api/admin/orders/:id` |
+| `orders` | orders (prices, stock, ring sizes and coupons checked here, in one transaction); guest orders have `guest = 1` and a private `access_key` | `POST /api/orders` (signed in, or as a guest with `guest: { email }`), `GET /api/orders/mine`, `GET /api/orders/:id?key=…` (guest tracking), `POST /api/orders/:id/cancel` (signed in, or `?key=…`); admin: `GET /api/admin/orders`, `PATCH /api/admin/orders/:id` |
 | `users` | customer accounts (scrypt passwords) and the admin's profile | `POST /api/auth/signup`, `POST /api/auth/login`, `GET`/`PATCH /api/auth/me`, `POST /api/auth/forgot`, `POST /api/auth/reset`; admin: `GET /api/admin/customers` |
 | `messages` | contact-form messages | `POST /api/messages`; admin: `GET /api/admin/messages`, `PATCH`/`DELETE /api/admin/messages/:id`, `POST /api/admin/messages/read-all` |
 | `subscribers` | newsletter sign-ups, each with its own unsubscribe token | `POST /api/newsletter`, `POST /api/newsletter/unsubscribe`; admin: `GET /api/admin/newsletter`, `DELETE /api/admin/newsletter/:email` |

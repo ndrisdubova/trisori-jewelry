@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import { z } from 'zod';
-import { requireCustomer } from '../auth/admin.js';
+import { optionalCustomer } from '../auth/admin.js';
 import { couponProblem, couponPublic, findCouponByCode } from '../models/Coupon.js';
 
 const checkSchema = z.object({
@@ -21,14 +21,14 @@ const router = Router();
 
 const notValid = (res) => res.status(422).json({ error: 'This promo code isn’t valid.', reason: 'invalid' });
 
-router.post('/check', limiter, requireCustomer, async (req, res) => {
+router.post('/check', limiter, optionalCustomer, async (req, res) => {
   const parsed = checkSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: 'Invalid request.', reason: 'invalid' });
   const { code, subtotal } = parsed.data;
 
   const coupon = await findCouponByCode(code);
   if (!coupon) return notValid(res);
-  const problem = couponProblem(coupon, req.auth.email, subtotal);
+  const problem = couponProblem(coupon, req.auth?.email ?? '', subtotal, { guest: !req.auth });
   if (problem?.reason === 'invalid') return notValid(res);
   if (problem) return res.status(422).json({ error: 'This promo code can’t be used.', ...problem });
   res.json({ coupon: couponPublic(coupon) });
