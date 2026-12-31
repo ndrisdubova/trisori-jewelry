@@ -13,18 +13,6 @@ export const SIZE_CHART = RING_SIZES.map((s) => {
   return { size: s, circumference: c, diameter: diameterOf(c).toFixed(1), us: usSize(c) };
 });
 
-export function sizeFromCircumference(mm) {
-  const n = Number(String(mm).replace(',', '.'));
-  if (!Number.isFinite(n) || n < 35 || n > 80) return null;
-  return Math.round(n);
-}
-
-export function sizeFromDiameter(mm) {
-  const n = Number(String(mm).replace(',', '.'));
-  if (!Number.isFinite(n) || n < 11 || n > 26) return null;
-  return Math.round(n * Math.PI);
-}
-
 export const sizeLabel = (size) => String(size).replace('.', ',');
 
 export function parseSize(raw) {

@@ -17,6 +17,7 @@ import LineDetails from '../components/LineDetails.jsx';
 import { useProducts } from '../lib/catalog.js';
 import ItemThumb from '../components/ItemThumb.jsx';
 import { useI18n } from '../i18n/index.jsx';
+import { countryOf } from '../lib/delivery.js';
 
 export default function OrderTrack() {
   const { t } = useI18n();
@@ -171,6 +172,7 @@ export default function OrderTrack() {
                 </li>
                 <li>
                   <MapPin size={18} /> {order.address.street}, {order.address.city}
+                  {countryOf(order.address.country) ? `, ${t(countryOf(order.address.country).name)}` : ''}
                 </li>
                 {order.address.notes ? (
                   <li>
@@ -202,7 +204,11 @@ export default function OrderTrack() {
               ) : null}
               <div className="summary__row">
                 <span>{t('Delivery')}</span>
-                <span className="text-success">{t('Free')}</span>
+                {order.delivery > 0 ? (
+                  <span>{formatMoney(order.delivery)}</span>
+                ) : (
+                  <span className="text-success">{t('Free')}</span>
+                )}
               </div>
               <div className="summary__row summary__row--total">
                 <span>{cancelled ? t('Total') : delivered ? t('Paid in cash') : t('Due on delivery')}</span>

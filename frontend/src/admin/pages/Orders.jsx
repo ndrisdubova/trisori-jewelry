@@ -9,6 +9,7 @@ import LineDetails from '../../components/LineDetails.jsx';
 import { getAllOrders, setOrderStatus } from '../data.js';
 import { Empty, PageHead } from '../ui.jsx';
 import { dateTime, money } from '../format.js';
+import { countryOf } from '../../lib/delivery.js';
 
 const FILTERS = [
   { id: 'all', label: 'All', test: () => true },
@@ -87,6 +88,10 @@ function OrderPanel({ order, onStatus, onClose }) {
               <dd>−{money(order.discount)}</dd>
             </div>
           ) : null}
+          <div>
+            <dt>Delivery{countryOf(address?.country) ? ` (${countryOf(address.country).name})` : ''}</dt>
+            <dd>{order.delivery > 0 ? money(order.delivery) : 'Free'}</dd>
+          </div>
           <div className="a-totals__total">
             <dt>Total · cash on delivery</dt>
             <dd>{money(order.total)}</dd>
@@ -119,6 +124,7 @@ function OrderPanel({ order, onStatus, onClose }) {
         {address ? (
           <p>
             {address.street}, {address.city}
+            {countryOf(address.country) ? `, ${countryOf(address.country).name}` : ''}
             {address.notes ? <span className="a-note">“{address.notes}”</span> : null}
           </p>
         ) : null}

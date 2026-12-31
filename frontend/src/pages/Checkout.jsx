@@ -11,6 +11,7 @@ import { computeDiscount, describeCoupon, findCoupon, forgetPromo, rememberedPro
 import { formatMoney, formatPrice } from '../lib/format.js';
 import { lineKey, validPersonalization } from '../lib/personalize.js';
 import { hasSizes } from '../lib/sizes.js';
+import { COUNTRIES, DEFAULT_COUNTRY, countryOf, deliveryFor } from '../lib/delivery.js';
 import { EMAIL_RE } from '../lib/format.js';
 import useTitle from '../lib/useTitle.js';
 import { useI18n } from '../i18n/index.jsx';
@@ -66,16 +67,18 @@ export default function Checkout() {
   const [promoError, setPromoError] = useState('');
   const [applying, setApplying] = useState(false);
   const discount = computeDiscount(coupon, subtotal);
-  const total = subtotal - discount;
 
   const [form, setForm] = useState({
     fullName: savedAddress?.fullName ?? user?.name ?? '',
     phone: savedAddress?.phone ?? '',
     street: savedAddress?.street ?? '',
     city: savedAddress?.city ?? '',
+    country: countryOf(savedAddress?.country) ? savedAddress.country : DEFAULT_COUNTRY,
     notes: '',
     email: '',
   });
+  const delivery = deliveryFor(form.country);
+  const total = subtotal - discount + delivery;
   const [errors, setErrors] = useState({});
   const [placing, setPlacing] = useState(false);
   const [stockError, setStockError] = useState('');
@@ -156,6 +159,7 @@ export default function Checkout() {
           phone: form.phone.trim(),
           street: form.street.trim(),
           city: form.city.trim(),
+          country: form.country,
           notes: form.notes.trim(),
         },
         coupon,
@@ -215,7 +219,12 @@ export default function Checkout() {
       <div className="container">
         <header className="page-head">
           <h1 className="h1">{t('Checkout.')}</h1>
-          <p className="lead muted">{t('Free delivery. Pay in cash when your order arrives.')}</p>
+          <p className="lead muted">
+            {t('Delivery: {kosovo} in Kosovo, {albania} in Albania. Pay in cash when your order arrives.', {
+              kosovo: formatMoney(deliveryFor('XK')),
+              albania: formatMoney(deliveryFor('AL')),
+            })}
+          </p>
           {isGuest ? (
             <p className="checkout__guest">
               {t('No account needed.')}{' '}
@@ -255,6 +264,15 @@ export default function Checkout() {
                 </Field>
                 <Field label={t('City')} error={errors.city}>
                   <input name="city" autoComplete="address-level2" value={form.city} onChange={set('city')} />
+                </Field>
+                <Field label={t('Country')}>
+                  <select name="country" autoComplete="country" value={form.country} onChange={set('country')}>
+                    {COUNTRIES.map((c) => (
+                      <option key={c.code} value={c.code}>
+                        {t(c.name)} · {t('delivery {amount}', { amount: formatMoney(c.price) })}
+                      </option>
+                    ))}
+                  </select>
                 </Field>
                 {isGuest ? (
                   <Field label={t('Email')} error={errors.email} optional wide>
@@ -379,8 +397,8 @@ export default function Checkout() {
               </div>
             ) : null}
             <div className="summary__row">
-              <span>{t('Delivery')}</span>
-              <span className="text-success">{t('Free')}</span>
+              <span>{t('Delivery ({country})', { country: t(countryOf(form.country).name) })}</span>
+              <span>{formatMoney(delivery)}</span>
             </div>
             <div className="summary__row">
               <span>{t('Payment')}</span>

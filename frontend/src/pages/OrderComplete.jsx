@@ -104,7 +104,7 @@ export default function OrderComplete() {
         ) : null}
         <div className="summary__row">
           <span>{t('Delivery')}</span>
-          <span className="text-success">{t('Free')}</span>
+          {order.delivery > 0 ? <span>{formatMoney(order.delivery)}</span> : <span className="text-success">{t('Free')}</span>}
         </div>
         <p className="complete__cash">
           <Banknote size={20} />

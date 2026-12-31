@@ -41,8 +41,8 @@ export default {
   'Products, orders, messages and settings': 'Produktet, porositë, mesazhet dhe cilësimet',
   'Signed in as admin. Open the admin panel': 'Keni hyrë si administrator. Hapni panelin e administrimit',
   Breadcrumb: 'Navigimi',
-  'Fine jewelry, beautifully simple': 'Bizhuteri të çmuara, thjesht të bukura',
-  'Fine jewelry, beautifully simple.': 'Bizhuteri të çmuara, thjesht të bukura.',
+  'Fine jewelry, beautifully simple': 'Stoli prej ari dhe argjendi 100%, thjesht të bukura',
+  'Fine jewelry, beautifully simple.': 'Stoli prej ari dhe argjendi 100%, thjesht të bukura.',
   'Gold & silver, beautifully simple.': 'Ar dhe argjend, thjesht të bukura.',
   '{date} at {time}': '{date}, ora {time}',
 
@@ -101,11 +101,11 @@ export default {
 
   'Layered in light.': 'Shtresa drite.',
   'Fine jewelry, beautifully simple. Pieces made to be worn every day and treasured for a lifetime.':
-    'Bizhuteri të çmuara, thjesht të bukura. Stoli për t’u mbajtur çdo ditë dhe për t’u ruajtur gjithë jetën.',
+    'Stoli prej ari dhe argjendi 100%, thjesht të bukura. Për t’u mbajtur çdo ditë dhe për t’u ruajtur gjithë jetën.',
   'Explore collections': 'Zbuloni koleksionet',
   'Shop necklaces': 'Blini qafore',
   'Fine jewelry designed to feel effortless, crafted to be passed on.':
-    'Bizhuteri të çmuara që mbahen pa mundim, të punuara për t’u trashëguar.',
+    'Stoli prej ari dhe argjendi 100% që mbahen pa mundim, të punuara për t’u trashëguar.',
   'Find your piece.': 'Gjeni stolinë tuaj.',
   'View all': 'Shiko të gjitha',
   Explore: 'Zbuloni',
@@ -134,11 +134,11 @@ export default {
   'A fine gold chain bracelet worn on the wrist': 'Një byzylyk me zinxhir të hollë ari në kyçin e dorës',
   'Quiet luxury, made to be worn.': 'Luks i qetë, për t’u mbajtur.',
   'Trisori began with a simple idea: that fine jewelry should feel as natural as the clothes you love most. Our designs are clean and considered, made to be layered, stacked and lived in.':
-    'Trisori nisi me një ide të thjeshtë: bizhuteritë e çmuara duhet të ndihen po aq natyrale sa rrobat që doni më shumë. Dizajnet tona janë të pastra e të menduara, për t’u kombinuar dhe për t’u jetuar.',
+    'Trisori nisi me një ide të thjeshtë: stolitë prej ari dhe argjendi 100% duhet të ndihen po aq natyrale sa rrobat që doni më shumë. Dizajnet tona janë të pastra e të menduara, për t’u kombinuar dhe për t’u jetuar.',
   'Read our story': 'Lexoni historinë tonë',
   'Questions? We’re here to help.': 'Keni pyetje? Jemi këtu t’ju ndihmojmë.',
   'Ask us anything about a piece, sizing or caring for your jewelry.':
-    'Na pyesni për një stoli, për masat ose për kujdesin ndaj bizhuterive tuaja.',
+    'Na pyesni për një stoli, për masat ose për kujdesin ndaj arit dhe argjendit tuaj.',
 
   '1 piece': '1 stoli',
   '{n} pieces': '{n} stoli',
@@ -177,7 +177,7 @@ export default {
   '{piece}, “{text}”, added to your bag': '{piece}, “{text}”, u shtua në shportë',
   '{piece} added to your bag': '{piece} u shtua në shportë',
   'Made in gold or sterling silver': 'Prej ari ose argjendi sterling',
-  'Free, insured delivery': 'Dërgesë falas dhe e siguruar',
+  'Insured delivery across Kosovo and Albania': 'Dërgesë e siguruar në Kosovë dhe Shqipëri',
   'Pay in cash on delivery': 'Pagesë me para në dorë në dorëzim',
   'Presented in the Trisori signature box': 'Në kutinë karakteristike Trisori',
   'Complimentary cleaning and polishing, for life': 'Pastrim dhe lustrim falas, gjithë jetën',
@@ -203,7 +203,7 @@ export default {
   'Type the name or number you would like on your piece.': 'Shkruani emrin ose numrin që dëshironi në stoli.',
 
   'Your bag.': 'Shporta juaj.',
-  'Free delivery': 'Dërgesë falas',
+  'Delivery from {amount}': 'Dërgesa nga {amount}',
   'Your bag is empty.': 'Shporta juaj është bosh.',
   'Find something beautiful. Everything you add will appear here.':
     'Gjeni diçka të bukur. Gjithçka që shtoni do të shfaqet këtu.',
@@ -211,6 +211,8 @@ export default {
   Subtotal: 'Nëntotali',
   Delivery: 'Dërgesa',
   Free: 'Falas',
+  'Kosovo {kosovo} · Albania {albania}': 'Kosovë {kosovo} · Shqipëri {albania}',
+  'Total before delivery': 'Totali pa dërgesën',
   Total: 'Totali',
   'Check Out': 'Vazhdo te arka',
   'Pay in cash when your order arrives. Have a promo code? Add it at checkout.':
@@ -220,7 +222,13 @@ export default {
   '(optional)': '(opsionale)',
   'Nothing to check out.': 'Nuk ka asgjë për të paguar.',
   'Add a piece to your bag first.': 'Shtoni fillimisht një stoli në shportë.',
-  'Free delivery. Pay in cash when your order arrives.': 'Dërgesë falas. Paguani me para në dorë kur të mbërrijë porosia.',
+  'Delivery: {kosovo} in Kosovo, {albania} in Albania. Pay in cash when your order arrives.':
+    'Dërgesa: {kosovo} në Kosovë, {albania} në Shqipëri. Paguani me para në dorë kur të mbërrijë porosia.',
+  Country: 'Shteti',
+  Kosovo: 'Kosova',
+  Albania: 'Shqipëria',
+  'delivery {amount}': 'dërgesa {amount}',
+  'Delivery ({country})': 'Dërgesa ({country})',
   'Where should we deliver?': 'Ku ta dërgojmë?',
   'Full name': 'Emri i plotë',
   'Phone number': 'Numri i telefonit',
@@ -337,7 +345,7 @@ export default {
   'Out for delivery': 'Në rrugë',
   'Your courier is on the way. Please have cash ready.': 'Korrieri është në rrugë. Ju lutemi kini gati paratë.',
   Delivered: 'U dorëzua',
-  'Paid in cash. Enjoy your Trisori jewelry.': 'U pagua me para në dorë. Gëzojini bizhuteritë Trisori.',
+  'Paid in cash. Enjoy your Trisori jewelry.': 'U pagua me para në dorë. Gëzojini stolitë tuaja Trisori.',
   Cancelled: 'U anulua',
 
   'Edit profile': 'Ndrysho profilin',
@@ -417,9 +425,9 @@ export default {
   'Hide password': 'Fshih fjalëkalimin',
   'Show password': 'Shfaq fjalëkalimin',
 
-  'Jewelry that feels like you.': 'Bizhuteri që ju ngjajnë.',
+  'Jewelry that feels like you.': 'Stoli prej ari dhe argjendi 100% që ju ngjajnë.',
   'Trisori creates fine jewelry that is simple, considered and made to be worn every day.':
-    'Trisori krijon bizhuteri të çmuara, të thjeshta, të menduara mirë dhe për t’u mbajtur çdo ditë.',
+    'Trisori krijon stoli prej ari dhe argjendi 100%, të thjeshta, të menduara mirë dhe për t’u mbajtur çdo ditë.',
   'A model wearing petite gold hoop earrings': 'Një modele me vathë të vegjël rrathë prej ari',
   'Less, but better.': 'Më pak, por më mirë.',
   'We believe the most meaningful pieces are the ones you never want to take off. So we design with restraint: clean lines and honest materials, nothing but gold and sterling silver.':
@@ -443,11 +451,11 @@ export default {
   'Our promise': 'Premtimi ynë',
   'Cared for, for life.': 'Me kujdes, gjithë jetën.',
   'Bring your Trisori jewelry back to us whenever it needs a little love. We will clean, check and polish it, free of charge, for as long as you own it.':
-    'Sillini bizhuteritë Trisori te ne sa herë kanë nevojë për pak kujdes. Do t’i pastrojmë, kontrollojmë dhe lustrojmë falas, për sa kohë t’i keni.',
+    'Sillini stolitë Trisori te ne sa herë kanë nevojë për pak kujdes. Do t’i pastrojmë, kontrollojmë dhe lustrojmë falas, për sa kohë t’i keni.',
 
   'Contact us.': 'Na kontaktoni.',
   'Questions about a piece, sizing or caring for your jewelry? We’d love to hear from you.':
-    'Keni pyetje për një stoli, për masat ose për kujdesin ndaj bizhuterive? Do të na gëzonte t’ju dëgjonim.',
+    'Keni pyetje për një stoli, për masat ose për kujdesin ndaj arit dhe argjendit? Do të na gëzonte t’ju dëgjonim.',
   Name: 'Emri',
   Phone: 'Telefoni',
   'How can we help?': 'Si mund t’ju ndihmojmë?',
@@ -519,26 +527,20 @@ export default {
   'Take a ring that fits the same finger well.': 'Merrni një unazë që ju rri mirë në të njëjtin gisht.',
   'Lay it on a ruler and measure the inside, from one inner edge to the other, in millimetres.':
     'Vendoseni mbi një vizore dhe matni pjesën e brendshme, nga njëra buzë e brendshme te tjetra, në milimetra.',
-  'Type it in the calculator below, or find it in the chart.': 'Shkruajeni në llogaritësin më poshtë ose gjeni atë në tabelë.',
-  'Size calculator': 'Llogaritësi i madhësisë',
-  'What did you measure?': 'Çfarë matët?',
-  'Around the finger (string)': 'Rreth gishtit (me fije)',
-  'Inside of a ring': 'Brendësinë e një unaze',
-  'Length in mm': 'Gjatësia në mm',
-  'Inside width in mm': 'Gjerësia e brendshme në mm',
-  'Type what you measured to see your size.': 'Shkruani sa matët për të parë madhësinë tuaj.',
-  'Your size: {size}': 'Madhësia juaj: {size}',
-  'That doesn’t look right. Check the measurement in millimetres.':
-    'Kjo nuk duket e saktë. Kontrolloni matjen në milimetra.',
   'Good to know': 'Mirë ta dini',
+  'Method 1': 'Mënyra 1',
+  'Method 2': 'Mënyra 2',
+  'Find that number in the chart below, under “Inside of the ring”.':
+    'Gjeni këtë numër në tabelën më poshtë, te “Brendësia e unazës”.',
+  'Not sure? We’ll measure it for you.': 'Nuk jeni të sigurt? Jua masim ne.',
+  'Visit our shops in Gjilan and we’ll measure your finger for free, in a minute.':
+    'Ejani në dyqanet tona në Gjilan dhe jua masim gishtin falas, për një minutë.',
   'Measure at the end of the day, when fingers are a little larger. Not when your hands are cold.':
     'Matni në fund të ditës, kur gishtat janë pak më të mëdhenj. Jo kur ju janë ftohur duart.',
   'The string should be snug but still slide over the knuckle.':
     'Fija duhet të rrijë ngjitur, por të kalojë ende mbi nyjën e gishtit.',
   'Between two sizes? Choose the larger one.': 'Jeni mes dy madhësive? Zgjidhni më të madhen.',
   'For a wide ring (over 6 mm), choose one size larger.': 'Për një unazë të gjerë (mbi 6 mm), zgjidhni një madhësi më të madhe.',
-  'Not sure? Visit our shops in Gjilan and we will measure your finger for free.':
-    'Nuk jeni të sigurt? Ejani në dyqanet tona në Gjilan dhe jua masim gishtin falas.',
   'Size chart': 'Tabela e madhësive',
   'Around the finger': 'Rreth gishtit',
   'Inside of the ring': 'Brendësia e unazës',

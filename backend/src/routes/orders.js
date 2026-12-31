@@ -3,6 +3,7 @@ import { Router } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import { z } from 'zod';
 import { env } from '../config/env.js';
+import { COUNTRY_CODES, deliveryFor } from '../config/delivery.js';
 import { isDuplicate, query, transaction } from '../config/db.js';
 import { optionalCustomer, requireAdmin, requireCustomer } from '../auth/admin.js';
 import { sendMail } from '../mail/mailer.js';
@@ -47,6 +48,7 @@ const orderSchema = z.object({
     phone: text(40).min(5),
     street: text(200).min(1),
     city: text(100).min(1),
+    country: z.enum(COUNTRY_CODES).optional().default('XK'),
     notes: text(500).optional().default(''),
   }),
   couponCode: text(40).nullish(),
@@ -211,8 +213,8 @@ router.post('/orders', placeLimiter, optionalCustomer, async (req, res) => {
         subtotal,
         discount,
         coupon: coupon ? { code: coupon.code, type: coupon.type, value: coupon.value, minSubtotal: coupon.minSubtotal ?? 0 } : null,
-        delivery: 0,
-        total: round(subtotal - discount),
+        delivery: deliveryFor(address.country),
+        total: round(subtotal - discount + deliveryFor(address.country)),
         payment: 'cash',
         address,
       });

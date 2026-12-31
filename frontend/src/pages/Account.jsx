@@ -11,6 +11,7 @@ import { resizeToSquare } from '../lib/image.js';
 import useTitle from '../lib/useTitle.js';
 import { useI18n } from '../i18n/index.jsx';
 import { useIsAdmin } from '../admin/auth.js';
+import { countryOf } from '../lib/delivery.js';
 
 function EditProfile({ open, onClose }) {
   const { t } = useI18n();
@@ -195,7 +196,9 @@ export default function Account() {
               <strong>{t('Delivery address')}</strong>
               <span className="muted small">
                 {savedAddress
-                  ? `${savedAddress.street}, ${savedAddress.city}`
+                  ? [savedAddress.street, savedAddress.city, t(countryOf(savedAddress.country)?.name ?? '')]
+                      .filter(Boolean)
+                      .join(', ')
                   : t('Saved automatically at your next checkout')}
               </span>
             </span>

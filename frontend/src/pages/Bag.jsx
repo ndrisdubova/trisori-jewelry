@@ -6,10 +6,11 @@ import ItemThumb from '../components/ItemThumb.jsx';
 import QuantityStepper from '../components/QuantityStepper.jsx';
 import { useStore } from '../context/StoreContext.jsx';
 import { LOW_STOCK, isSoldOut, isTracked } from '../lib/catalog.js';
-import { formatPrice } from '../lib/format.js';
+import { formatMoney, formatPrice } from '../lib/format.js';
 import useTitle from '../lib/useTitle.js';
 import { useI18n } from '../i18n/index.jsx';
 import Price from '../components/Price.jsx';
+import { LOWEST_DELIVERY, deliveryFor } from '../lib/delivery.js';
 
 export default function Bag() {
   const { t } = useI18n();
@@ -24,7 +25,7 @@ export default function Bag() {
           <h1 className="h1">{t('Your bag.')}</h1>
           {cartCount ? (
             <p className="lead muted">
-              {cartCount === 1 ? t('1 piece') : t('{n} pieces', { n: cartCount })} · {t('Free delivery')} ·{' '}
+              {cartCount === 1 ? t('1 piece') : t('{n} pieces', { n: cartCount })} · {t('Delivery from {amount}', { amount: formatMoney(LOWEST_DELIVERY) })} ·{' '}
               {t('Pay in cash on delivery')}
             </p>
           ) : null}
@@ -113,10 +114,13 @@ export default function Bag() {
               </div>
               <div className="summary__row">
                 <span>{t('Delivery')}</span>
-                <span className="text-success">{t('Free')}</span>
+                <span className="muted">{t('Kosovo {kosovo} · Albania {albania}', {
+                  kosovo: formatMoney(deliveryFor('XK')),
+                  albania: formatMoney(deliveryFor('AL')),
+                })}</span>
               </div>
               <div className="summary__row summary__row--total">
-                <span>{t('Total')}</span>
+                <span>{t('Total before delivery')}</span>
                 <span>{formatPrice(subtotal)}</span>
               </div>
               <button

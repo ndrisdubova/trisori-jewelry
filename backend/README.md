@@ -89,6 +89,13 @@ To the customer, about their order (`src/mail/templates/orderStatus.js`):
   link to the order on the website. Replies go to `OWNER_EMAIL`. The admin sees "customer emailed"
   (or that the email failed) after changing a status.
 
+## Delivery prices
+
+The customer picks Kosovo or Albania at checkout. The server sets the delivery price from that
+choice (Kosovo €3, Albania €6) and adds it to the total; a price sent by the browser is ignored.
+Any other country is refused. To change a price, edit both `src/config/delivery.js` here and
+`frontend/src/lib/delivery.js`, which shows the price on the website.
+
 ## Newsletter emails
 
 Admin → Newsletter → **Write an email**: a subject, a message (an empty line starts a new paragraph)

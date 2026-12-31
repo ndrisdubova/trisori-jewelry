@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { useAuth } from './AuthContext.jsx';
+import { deliveryFor } from '../lib/delivery.js';
 import {
   MAX_PER_ORDER,
   getProduct,
@@ -187,8 +188,8 @@ export function StoreProvider({ children }) {
         coupon: coupon
           ? { code: coupon.code, type: coupon.type, value: coupon.value, minSubtotal: coupon.minSubtotal ?? 0 }
           : null,
-        delivery: 0,
-        total: subtotal - discount,
+        delivery: deliveryFor(address.country),
+        total: subtotal - discount + deliveryFor(address.country),
         payment: 'cash',
         address,
         guest,

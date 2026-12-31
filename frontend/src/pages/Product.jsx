@@ -28,7 +28,7 @@ import Price from '../components/Price.jsx';
 
 const DETAILS = [
   { icon: Award, text: 'Made in gold or sterling silver' },
-  { icon: Truck, text: 'Free, insured delivery' },
+  { icon: Truck, text: 'Insured delivery across Kosovo and Albania' },
   { icon: Banknote, text: 'Pay in cash on delivery' },
   { icon: Gift, text: 'Presented in the Trisori signature box' },
   { icon: Sparkles, text: 'Complimentary cleaning and polishing, for life' },

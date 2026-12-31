@@ -1,4 +1,5 @@
 import { env } from '../../config/env.js';
+import { countryName } from '../../config/delivery.js';
 import { FONTS, esc, money as fmt, when } from './layout.js';
 
 const GOLD = '#a7805a';
@@ -18,7 +19,7 @@ const detail = (label, value) =>
     : '';
 
 export function newOrderEmail(order) {
-  const { id, items, subtotal, discount, total, coupon, address, customer, createdAt } = order;
+  const { id, items, subtotal, discount, delivery = 0, total, coupon, address, customer, createdAt } = order;
   const pieces = items.reduce((n, i) => n + i.qty, 0);
   const subject = `Porosi e re ${id} · ${fmt(total)}`;
 
@@ -59,7 +60,7 @@ export function newOrderEmail(order) {
           <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:8px">
             ${row('Nëntotali', fmt(subtotal))}
             ${discount > 0 ? row(`Zbritja${coupon?.code ? ` (${esc(coupon.code)})` : ''}`, `−${fmt(discount)}`) : ''}
-            ${row('Dërgesa', 'Falas')}
+            ${row('Dërgesa', delivery > 0 ? fmt(delivery) : 'Falas')}
             ${row('Totali', fmt(total), true)}
           </table>
           <div style="margin-top:10px;padding:10px 14px;border-radius:10px;background:#fbf6ef;color:${INK}">
@@ -74,6 +75,7 @@ export function newOrderEmail(order) {
             ${detail('Telefoni', `<a href="tel:${esc(address.phone.replace(/[^\d+]/g, ''))}" style="color:${INK}">${esc(address.phone)}</a>`)}
             ${detail('Adresa', esc(address.street))}
             ${detail('Qyteti', esc(address.city))}
+            ${detail('Shteti', esc(countryName(address.country)))}
             ${detail('Shënime', esc(address.notes))}
           </table>
         </td></tr>
@@ -115,7 +117,7 @@ export function newOrderEmail(order) {
     '',
     `Nëntotali: ${fmt(subtotal)}`,
     ...(discount > 0 ? [`Zbritja${coupon?.code ? ` (${coupon.code})` : ''}: −${fmt(discount)}`] : []),
-    'Dërgesa: Falas',
+    `Dërgesa: ${delivery > 0 ? fmt(delivery) : 'Falas'}`,
     `Totali: ${fmt(total)}`,
     'Pagesa: para në dorë në dorëzim',
     '',
@@ -124,6 +126,7 @@ export function newOrderEmail(order) {
     `Telefoni: ${address.phone}`,
     `Adresa: ${address.street}`,
     `Qyteti: ${address.city}`,
+    ...(countryName(address.country) ? [`Shteti: ${countryName(address.country)}`] : []),
     ...(address.notes ? [`Shënime: ${address.notes}`] : []),
     '',
     'KLIENTI',

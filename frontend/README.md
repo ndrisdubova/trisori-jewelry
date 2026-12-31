@@ -4,7 +4,7 @@ A fully responsive online store for Trisori Jewelry (gold and silver jewelry), b
 
 - In Albanian
 - Browse: Home, Collections (filters and sorting), piece pages, About, Contact
-- Shop: Add to Bag (with a fly-to-bag animation), Buy Now, bag, checkout with **cash on delivery only** and promo codes
+- Shop: Add to Bag (with a fly-to-bag animation), Buy Now, bag, checkout with **cash on delivery only** and promo codes, delivery price by country (Kosovo €3, Albania €6, set in `src/lib/delivery.js`)
 - Account: sign up / sign in, edit name and profile photo, sign out
 - Personalized pieces: name necklaces and bracelets and engraved bars. Customers type their words, pick one of six
   fonts (each font button shows their own words); the words and font follow the piece through the bag,

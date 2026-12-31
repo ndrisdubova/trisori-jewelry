@@ -1,4 +1,5 @@
 import { env } from '../../config/env.js';
+import { countryName } from '../../config/delivery.js';
 import { COLORS, FONTS, button, detail, esc, money, page, sectionTitle, when } from './layout.js';
 
 const STEPS = [
@@ -28,7 +29,7 @@ const WORDS = {
   },
   delivered: {
     title: 'Porosia u dorëzua',
-    lead: 'Porosia juaj u dorëzua. Faleminderit që zgjodhët Trisori Jewelry. Gëzojini bizhuteritë tuaja!',
+    lead: 'Porosia juaj u dorëzua. Faleminderit që zgjodhët Trisori Jewelry. Gëzojini stolitë tuaja!',
   },
   cancelled: {
     title: 'Porosia u anulua',
@@ -77,11 +78,13 @@ function itemsBlock(order) {
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0">${rows}</table>
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:6px">
       ${discount}
-      <tr><td style="padding:6px 0;color:${COLORS.muted}">Dërgesa</td><td style="padding:6px 0;text-align:right;color:${COLORS.ink}">Falas</td></tr>
+      <tr><td style="padding:6px 0;color:${COLORS.muted}">Dërgesa</td><td style="padding:6px 0;text-align:right;color:${COLORS.ink}">${deliveryText(order)}</td></tr>
       <tr><td style="padding:6px 0;font-weight:700;font-size:17px;color:${COLORS.ink}">Totali</td><td style="padding:6px 0;text-align:right;font-weight:700;font-size:17px;color:${COLORS.ink}">${money(order.total)}</td></tr>
     </table>
     <div style="margin-top:4px;color:${COLORS.muted};font-size:13px">Pagesa: para në dorë në dorëzim.</div>`;
 }
+
+const deliveryText = (order) => (order.delivery > 0 ? money(order.delivery) : 'Falas');
 
 function addressBlock(address) {
   if (!address) return '';
@@ -91,6 +94,7 @@ function addressBlock(address) {
       ${detail('Telefoni', esc(address.phone))}
       ${detail('Adresa', esc(address.street))}
       ${detail('Qyteti', esc(address.city))}
+      ${detail('Shteti', esc(countryName(address.country)))}
     </table>`;
 }
 
@@ -138,7 +142,7 @@ export function orderStatusEmail(order, { name, link: orderLink }) {
           : '')
     ),
     ...(order.discount > 0 ? [`Zbritja${order.coupon?.code ? ` (${order.coupon.code})` : ''}: −${money(order.discount)}`] : []),
-    'Dërgesa: Falas',
+    `Dërgesa: ${deliveryText(order)}`,
     `Totali: ${money(order.total)}`,
     'Pagesa: para në dorë në dorëzim',
     '',
